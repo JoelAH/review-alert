@@ -1,6 +1,6 @@
 import type { AWS } from '@serverless/typescript';
 
-import updateProfile  from '@functions/func';
+import updateProfile  from '@functions/update-reviews';
 
 const serverlessConfiguration: AWS = {
   service: 'service-name',

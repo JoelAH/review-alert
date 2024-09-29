@@ -17,7 +17,7 @@ const handler = async (event: UpdateRequest, context: Context) => {
 
   try{
     await connectDB(dbConn, DB_URI);
-    return formatJSONResponse(await update(event['requestContext']['authorizer']['claims']['sub'], event.body));
+    return formatJSONResponse(await update(event.body));
   }
   catch (err) {
     console.log(err)

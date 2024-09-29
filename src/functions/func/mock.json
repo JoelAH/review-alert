@@ -1,7 +1,0 @@
-{
-    "headers": {
-      "Content-Type": "application/json"
-    },
-    "body": "{\"name\":\"Joey\",\"sex\":\"M\",\"dob\":\"1990-01-01T00:00:00.000Z\",\"about\":\"HEY\",\"pics\":[\"https:\/\/cdn.pixabay.com\/photo\/2015\/10\/05\/22\/37\/blank-profile-picture-973460_1280.png\"],\"social\":{\"instagram\":\"joey\"},\"location\":{\"longitude\":17.89,\"latitude\":-23.3,\"locality\":\"Portmore\",\"administrativeArea\":\"St. Catherine\",\"country\":\"Jamaica\"}}"
-  }
-  
