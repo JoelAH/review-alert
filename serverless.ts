@@ -1,9 +1,9 @@
 import type { AWS } from '@serverless/typescript';
 
-import updateProfile  from '@functions/update-reviews';
+import updateReviews from '@functions/updateReviews';
 
 const serverlessConfiguration: AWS = {
-  service: 'service-name',
+  service: 'review-alert-api',
   org: 'wimeki',
   frameworkVersion: '3',
   useDotenv: true,
@@ -13,42 +13,23 @@ const serverlessConfiguration: AWS = {
     region: 'us-east-1',
     stage: "${opt:stage, 'dev'}",
     runtime: 'nodejs18.x',
-    timeout: 30,
     deploymentBucket: {
-      name: 'service-deployment-${self:provider.stage}',
+      name: 'review-alert-deployment-${self:provider.stage}',
       blockPublicAccess: true
     },
     apiGateway: {
+      minimumCompressionSize: 1024,
       shouldStartNameWithService: true,
-      restApiId: {
-        "Fn::ImportValue": "ApiGatewayRestApiId-${self:provider.stage}"
-      },
-      restApiRootResourceId: {
-        "Fn::ImportValue": "ApiGatewayRestApiRootResourceId-${self:provider.stage}"
-      }
+      apiKeys: ['review-alert-key']
     },
     environment: {
       AWS_NODEJS_CONNECTION_REUSE_ENABLED: '1',
       NODE_OPTIONS: '--enable-source-maps --stack-trace-limit=1000',
-      USER_REPORTED_ARN: 'arn:aws:sns:${aws:region}:${aws:accountId}:user-reported-${self:provider.stage}',
       DB_URI: '${env:DB_URI}'
-    },
-    iam: {
-      role: {
-        statements: [
-          {
-            Effect: 'Allow',
-            Action: [
-              'SNS:Publish'
-            ],
-            Resource: '*'
-          }
-        ]
-      }
     }
   },
   // import the function via paths
-  functions: { updateProfile },
+  functions: { updateReviews },
   package: { individually: true },
   custom: {
     esbuild: {
@@ -61,17 +42,6 @@ const serverlessConfiguration: AWS = {
       platform: 'node',
       concurrency: 10,
     },
-  },
-  resources: {
-    Resources: {
-      UserReportedTopic: {
-        Type: 'AWS::SNS::Topic',
-        Properties: {
-          TopicName: 'user-reported-${self:provider.stage}',
-          DisplayName: 'User Reported SNS'
-        }
-      }
-    }
   }
 };
 

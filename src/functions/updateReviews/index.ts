@@ -6,15 +6,9 @@ export default {
   events: [
     {
       http: {
-        method: 'method',
-        path: 'path',
-        cors: true,
-        authorizer: {
-          type: 'COGNITO_USER_POOLS',
-          authorizerId: {
-            'Fn::ImportValue': "AuthenticationService-${self:provider.stage}"
-         }
-        },
+        method: 'POST',
+        path: 'update-reviews',
+        private: true,
         request: {
           schemas: {
             'application/json': schema,
