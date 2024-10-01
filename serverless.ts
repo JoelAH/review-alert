@@ -1,6 +1,7 @@
 import type { AWS } from '@serverless/typescript';
 
 import updateReviews from '@functions/updateReviews';
+import scheduleReviews from '@functions/schedule';
 
 const serverlessConfiguration: AWS = {
   service: 'review-alert-api',
@@ -29,7 +30,7 @@ const serverlessConfiguration: AWS = {
     }
   },
   // import the function via paths
-  functions: { updateReviews },
+  functions: { updateReviews, scheduleReviews },
   package: { individually: true },
   custom: {
     esbuild: {

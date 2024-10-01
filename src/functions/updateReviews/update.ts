@@ -17,9 +17,9 @@ export async function update(updatedIds: string[]): Promise<{ processed: string[
                 }
             }
         });
-        console.log('the users', users);
         if (users?.length) {
             const app = users[0].apps.find(app => app._id.toString() === id);
+            console.log('the app', app);
             switch (app.store) {
                 case 'ChromeExt':
                     await getChromeReviews(users[0]._id.toString(), app._id.toString(), app.appId);
@@ -64,7 +64,7 @@ async function getChromeReviews(userId: string, appId: string, fullAppId: string
         });
         await newReview.save();
         count++;
-        if (count >= 10) break;
+        if (count >= 11) break;
     }
 }
 
