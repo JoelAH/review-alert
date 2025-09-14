@@ -9,6 +9,7 @@ import appStoreScraper from 'app-store-scraper';
 export async function update(updatedIds: string[]): Promise<{ processed: string[] }> {
 
     const processed = [];
+    let commentMap: { comment: string, id: any }[] = [];
     for (const id of updatedIds) {
         const users = await UserModel.find({
             apps: {
@@ -22,16 +23,46 @@ export async function update(updatedIds: string[]): Promise<{ processed: string[
             console.log('the app', app);
             switch (app.store) {
                 case 'ChromeExt':
-                    await getChromeReviews(users[0]._id.toString(), app._id.toString(), app.appId);
+                    commentMap = await getChromeReviews(users[0]._id.toString(), app._id.toString(), app.appId);
                     break;
                 case 'GooglePlay':
-                    await getPlayStoreReviews(users[0]._id.toString(), app._id.toString(), app.appId);
+                    commentMap = await getPlayStoreReviews(users[0]._id.toString(), app._id.toString(), app.appId);
                     break;
                 case 'AppleStore':
-                    await getAppStoreReviews(users[0]._id.toString(), app._id.toString(), app.appId);
+                    commentMap = await getAppStoreReviews(users[0]._id.toString(), app._id.toString(), app.appId);
                     break;
             }
             processed.push(id);
+        }
+
+        // get classifications
+        try {
+            const result = await fetch(
+                `${process.env.CLASS_URI}`,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        texts: commentMap.map(c => c.comment)
+                    }),
+                    headers: {
+                        "Content-Type": "application/json",
+                        "x-api-key": process.env.CLASS_KEY || ''
+                    },
+                    cache: 'no-store'
+                }
+            );
+            const data = await result.json();
+            for (let i = 0; i < data.results.length; i++) {
+                const review = await ReviewModel.findById(commentMap[i].id);
+                review.sentiment = data.results[i].sentiment.label;
+                review.priority = data.results[i].priority.label;
+                review.quest = data.results[i].category.label;
+
+                await review.save();
+            }
+        }
+        catch (e) {
+            console.log('error getting classification', e)
         }
     }
 
@@ -43,6 +74,7 @@ async function getChromeReviews(userId: string, appId: string, fullAppId: string
     const root = parse(response.data);
 
     const all = root.querySelectorAll('section.T7rvce');
+    const commentMap: { comment: string, id: any }[] = [];
     let count = 1;
     for (const r of all) {
         const info = r.querySelector('h3').childNodes;
@@ -62,10 +94,16 @@ async function getChromeReviews(userId: string, appId: string, fullAppId: string
             rating: Number(info[1]['rawAttrs'].split('title="')[1].split(' ')[0]),
             createdAt: new Date()
         });
-        await newReview.save();
+        const saved = await newReview.save();
+        commentMap.push({
+            comment: text.rawText,
+            id: saved._id.toString()
+        });
         count++;
         if (count >= 11) break;
     }
+
+    return commentMap;
 }
 
 async function getPlayStoreReviews(userId: string, appId: string, fullAppId: string) {
@@ -76,7 +114,7 @@ async function getPlayStoreReviews(userId: string, appId: string, fullAppId: str
     });
 
     if (!all?.length) return;
-
+    const commentMap: { comment: string, id: any }[] = [];
     for (const r of all) {
         const newReview = new ReviewModel({
             user: new Types.ObjectId(userId),
@@ -87,8 +125,14 @@ async function getPlayStoreReviews(userId: string, appId: string, fullAppId: str
             rating: r.score,
             createdAt: new Date()
         });
-        await newReview.save();
+        const saved = await newReview.save();
+        commentMap.push({
+            comment: r.rawText,
+            id: saved._id.toString()
+        });
     }
+
+    return commentMap;
 }
 
 async function getAppStoreReviews(userId: string, appId: string, fullAppId: string) {
@@ -99,6 +143,8 @@ async function getAppStoreReviews(userId: string, appId: string, fullAppId: stri
 
     if (!all?.length) return;
 
+    const commentMap: { comment: string, id: any }[] = [];
+    let count = 1;
     for (const r of all) {
         const newReview = new ReviewModel({
             user: new Types.ObjectId(userId),
@@ -109,6 +155,14 @@ async function getAppStoreReviews(userId: string, appId: string, fullAppId: stri
             rating: r.score,
             createdAt: new Date()
         });
-        await newReview.save();
+        const saved = await newReview.save();
+        commentMap.push({
+            comment: r.rawText,
+            id: saved._id.toString()
+        });
+        count++;
+        if (count >= 11) break;
     }
+
+    return commentMap;
 }

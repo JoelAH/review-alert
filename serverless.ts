@@ -13,7 +13,7 @@ const serverlessConfiguration: AWS = {
     name: 'aws',
     region: 'us-east-1',
     stage: "${opt:stage, 'dev'}",
-    runtime: 'nodejs18.x',
+    runtime: 'nodejs20.x',
     deploymentBucket: {
       name: 'review-alert-deployment-${self:provider.stage}',
       blockPublicAccess: true
