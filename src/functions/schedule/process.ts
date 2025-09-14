@@ -13,9 +13,7 @@ export async function processApps(): Promise<void> {
     const processed = { apps: 0, users: 0 };
     const users = await UserModel.find({});
     for (const user of users) {
-        console.log('the user', user);
         for (const app of user.apps) {
-            console.log('the app', app);
             let review: { name: string, rating: number, date: Date, comment: string } | null = null;
             switch (app.store) {
                 case 'ChromeExt':
@@ -28,11 +26,10 @@ export async function processApps(): Promise<void> {
                     review = await getAppStoreReview(app.appId);
                     break;
             }
-            console.log('review', review);
+
             if (review) {
                 const savedReviews = await ReviewModel.find({ user: user._id, appId: app._id }, null, { sort: { date: -1 }, limit: 10 });
                 const found = savedReviews.find(r => r.name === review.name && r.comment === review.comment && r.rating === review.rating);
-                console.log('reviewfound', !!found);
                 if (!found) {
                     // classification
                     const result = await fetch(
@@ -63,7 +60,6 @@ export async function processApps(): Promise<void> {
                         priority: data.results[0].priority.label,
                         quest: data.results[0].category.label
                     });
-                    console.log('reiew11', !!found);
                     await newReview.save();
                     await sendNotification(user.email, { name: review.name, date: review.date, score: review.rating, text: review.comment });
                 }
