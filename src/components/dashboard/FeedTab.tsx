@@ -107,10 +107,10 @@ export default function FeedTab({ user, highlightedReviewId, onQuestCountChange 
         loadMore();
     }, [loadMore]);
 
-    // Handle refresh
+    // Handle refresh - reload the browser
     const handleRefresh = useCallback(() => {
-        refresh();
-    }, [refresh]);
+        window.location.reload();
+    }, []);
 
 
 
