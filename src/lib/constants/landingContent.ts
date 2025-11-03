@@ -24,7 +24,7 @@ export const LANDING_PAGE_CONTENT: LandingPageContent = {
         {
             icon: NotificationsActive,
             title: "Smart Notifications",
-            description: "Get instant alerts when new reviews arrive, with AI-powered urgency detection for critical feedback requiring immediate attention.",
+            description: "Get alerts when new reviews arrive, with AI-powered urgency detection for critical feedback requiring immediate attention.",
             isPrimary: true
         },
         {
@@ -155,7 +155,7 @@ export const LANDING_PAGE_CONTENT: LandingPageContent = {
             }
         ],
         uniqueValue: {
-            title: "The Only Platform Combining AI Analysis + Gamification",
+            title: "The Platform Combining AI Analysis + Gamification",
             description: "ReviewQuest is the first review management platform to combine comprehensive aggregation, AI-powered analysis, and gamification into one seamless experience designed specifically for solo entrepreneurs and small teams.",
             highlights: [
                 "AI + Gamification: Unique combination that makes review management engaging while providing deep insights",
