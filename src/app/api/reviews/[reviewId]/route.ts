@@ -112,3 +112,75 @@ export async function GET(
         );
     }
 }
+
+export async function DELETE(
+    request: NextRequest,
+    { params }: { params: { reviewId: string } }
+) {
+    try {
+        const user = await authenticateUser();
+        const { reviewId } = params;
+
+        // Validate reviewId
+        if (!reviewId || typeof reviewId !== 'string') {
+            return NextResponse.json(
+                { error: 'Invalid review ID' },
+                { status: 400 }
+            );
+        }
+
+        // Find and delete the review, ensuring it belongs to the user
+        const deletedReview = await ReviewModel.findOneAndDelete({
+            _id: reviewId,
+            user: user._id
+        });
+
+        if (!deletedReview) {
+            return NextResponse.json(
+                { error: 'Review not found' },
+                { status: 404 }
+            );
+        }
+
+        return NextResponse.json(
+            { message: 'Review deleted successfully' },
+            { status: 200 }
+        );
+    } catch (error: any) {
+        console.error('Error deleting review:', error);
+
+        if (error.message.includes("Unauthorized")) {
+            return NextResponse.json(
+                { error: error.message },
+                { status: 401 }
+            );
+        }
+
+        if (error.message === "User not found") {
+            return NextResponse.json(
+                { error: "User not found" },
+                { status: 404 }
+            );
+        }
+
+        if (error.message === "Database connection failed") {
+            return NextResponse.json(
+                { error: "Database connection failed" },
+                { status: 503 }
+            );
+        }
+
+        // Handle invalid ObjectId errors
+        if (error.name === 'CastError') {
+            return NextResponse.json(
+                { error: "Invalid review ID format" },
+                { status: 400 }
+            );
+        }
+
+        return NextResponse.json(
+            { error: 'Internal server error' },
+            { status: 500 }
+        );
+    }
+}

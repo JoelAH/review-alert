@@ -10,6 +10,13 @@ import {
   Tooltip,
   useTheme,
   useMediaQuery,
+  IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
+  Button,
 } from '@mui/material';
 import {
   Android as AndroidIcon,
@@ -19,14 +26,32 @@ import {
   Lightbulb as LightbulbIcon,
   HelpOutline as QuestionIcon,
   Circle as CircleIcon,
+  Delete as DeleteIcon,
 } from '@mui/icons-material';
 import { ReviewSentiment, ReviewQuest, ReviewPriority } from '@/lib/models/client/review';
 import { ReviewCardProps } from './types';
 import CreateQuestButton from './CreateQuestButton';
 
-const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, platform, onQuestCreated, highlighted = false }) => {
+const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, platform, onQuestCreated, onDelete, highlighted = false }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
+
+  const handleDeleteClick = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (onDelete) {
+      onDelete(review.id);
+    }
+    setDeleteDialogOpen(false);
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteDialogOpen(false);
+  };
 
   // Decode HTML entities in text
   const decodeHtmlEntities = (text: string): string => {
@@ -291,22 +316,66 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
               {decodeHtmlEntities(review.comment)}
             </Typography>
             
-            {/* Create Quest Button positioned at bottom right */}
+            {/* Action buttons positioned at bottom right */}
             <Box
               sx={{
                 position: 'absolute',
                 bottom: isMobile ? 0 : -8,
                 right: 0,
                 zIndex: 1,
+                display: 'flex',
+                gap: 1,
+                alignItems: 'center',
               }}
             >
               <CreateQuestButton 
                 review={review} 
                 onQuestCreated={onQuestCreated}
               />
+              <Tooltip title="Delete review" arrow>
+                <IconButton
+                  size="small"
+                  onClick={handleDeleteClick}
+                  sx={{
+                    color: theme.palette.error.main,
+                    opacity: 0.7,
+                    '&:hover': {
+                      opacity: 1,
+                      backgroundColor: theme.palette.error.light + '20',
+                    },
+                  }}
+                >
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
             </Box>
           </Box>
         </CardContent>
+
+        {/* Delete Confirmation Dialog */}
+        <Dialog
+          open={deleteDialogOpen}
+          onClose={handleDeleteCancel}
+          aria-labelledby="delete-dialog-title"
+          aria-describedby="delete-dialog-description"
+        >
+          <DialogTitle id="delete-dialog-title">
+            Delete Review
+          </DialogTitle>
+          <DialogContent>
+            <DialogContentText id="delete-dialog-description">
+              Are you sure you want to delete this review from {decodeHtmlEntities(review.name)}? This action cannot be undone.
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={handleDeleteCancel} color="primary">
+              Cancel
+            </Button>
+            <Button onClick={handleDeleteConfirm} color="error" variant="contained">
+              Delete
+            </Button>
+          </DialogActions>
+        </Dialog>
       </Card>
     </Tooltip>
   );
