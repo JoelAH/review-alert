@@ -28,6 +28,13 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
+  // Decode HTML entities in text
+  const decodeHtmlEntities = (text: string): string => {
+    const textarea = document.createElement('textarea');
+    textarea.innerHTML = text;
+    return textarea.value;
+  };
+
   // Platform icon and tooltip mapping
   const getPlatformIcon = () => {
     switch (platform) {
@@ -212,7 +219,7 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
                   whiteSpace: 'nowrap',
                 }}
               >
-                {appName}
+                {decodeHtmlEntities(appName)}
               </Typography>
             </Box>
             
@@ -241,7 +248,7 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
                 fontSize: isMobile ? '0.75rem' : '0.875rem',
               }}
             >
-              {review.name}
+              {decodeHtmlEntities(review.name)}
             </Typography>
             <Typography
               variant="caption"
@@ -281,7 +288,7 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
                 pb: isMobile ? 6 : 0, // Add padding bottom on mobile
               }}
             >
-              {review.comment}
+              {decodeHtmlEntities(review.comment)}
             </Typography>
             
             {/* Create Quest Button positioned at bottom right */}
