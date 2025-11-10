@@ -109,6 +109,30 @@ export class ReviewsService {
   }
 
   /**
+   * Delete a review by ID
+   */
+  static async deleteReview(reviewId: string): Promise<void> {
+    const response = await fetch(`${this.API_BASE_URL}/${reviewId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new ReviewsError(
+        errorData.error || `Failed to delete review: ${response.status}`,
+        'DELETE_ERROR',
+        response.status
+      );
+    }
+
+    // Clear cache after successful deletion
+    ReviewsCache.clear();
+  }
+
+  /**
    * Build cache key for review requests
    */
   static buildCacheKey(page: number, filters: ReviewFilters): string {

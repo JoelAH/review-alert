@@ -113,9 +113,9 @@ export default function NewDashboard({ user }: { user: User | null }) {
             setHighlightedReviewId(null);
         }
         // Refresh quest counts when switching to quest tab
-        if (newValue === 1 && user) {
-            loadQuestCounts();
-        }
+        // if (newValue === 1 && user) {
+        //     loadQuestCounts();
+        // }
     };
 
     const handleViewReview = (reviewId: string) => {

@@ -18,6 +18,8 @@ import { User } from '@/lib/models/client/user';
 import { Review } from '@/lib/models/client/review';
 import { useReviews, ReviewFilters as ReviewFiltersType } from '@/lib/hooks/useReviews';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { ReviewsService } from '@/lib/services/reviews';
+import { toast } from 'react-toastify';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import {
     FeedTabSkeleton,
@@ -107,9 +109,22 @@ export default function FeedTab({ user, highlightedReviewId, onQuestCountChange 
         loadMore();
     }, [loadMore]);
 
-    // Handle refresh
+    // Handle refresh - reload the browserloadQuestCounts
     const handleRefresh = useCallback(() => {
-        refresh();
+        window.location.reload();
+    }, []);
+
+    // Handle review deletion
+    const handleDeleteReview = useCallback(async (reviewId: string) => {
+        try {
+            await ReviewsService.deleteReview(reviewId);
+            toast.success('Review deleted successfully');
+            // Refresh the reviews list
+            refresh();
+        } catch (error) {
+            console.error('Error deleting review:', error);
+            toast.error('Failed to delete review. Please try again.');
+        }
     }, [refresh]);
 
 
@@ -276,6 +291,7 @@ export default function FeedTab({ user, highlightedReviewId, onQuestCountChange 
                                             onQuestCreated={(questId) => {
                                                 console.log('Quest created:', questId);
                                             }}
+                                            onDelete={handleDeleteReview}
                                             height={600}
                                             itemHeight={200}
                                         />
@@ -297,6 +313,7 @@ export default function FeedTab({ user, highlightedReviewId, onQuestCountChange 
                                                                 // Notify dashboard to update quest counts
                                                                 onQuestCountChange?.();
                                                             }}
+                                                            onDelete={handleDeleteReview}
                                                         />
                                                     </Grid>
                                                 );

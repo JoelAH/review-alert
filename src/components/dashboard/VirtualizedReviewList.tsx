@@ -11,6 +11,7 @@ interface VirtualizedReviewListProps {
   reviews: Review[];
   getAppInfoForReview: (review: Review) => { appName: string; platform: Platform };
   onQuestCreated?: (questId: string) => void;
+  onDelete?: (reviewId: string) => void;
   highlightedReviewId?: string | null;
   height?: number;
   itemHeight?: number;
@@ -24,12 +25,13 @@ interface ListItemProps {
     reviews: Review[];
     getAppInfoForReview: (review: Review) => { appName: string; platform: Platform };
     onQuestCreated?: (questId: string) => void;
+    onDelete?: (reviewId: string) => void;
     highlightedReviewId?: string | null;
   };
 }
 
 const ListItem = React.memo<ListItemProps>(({ index, style, data }) => {
-  const { reviews, getAppInfoForReview, onQuestCreated, highlightedReviewId } = data;
+  const { reviews, getAppInfoForReview, onQuestCreated, onDelete, highlightedReviewId } = data;
   const review = reviews[index];
   const { appName, platform } = getAppInfoForReview(review);
 
@@ -42,6 +44,7 @@ const ListItem = React.memo<ListItemProps>(({ index, style, data }) => {
           platform={platform}
           highlighted={highlightedReviewId === review._id}
           onQuestCreated={onQuestCreated}
+          onDelete={onDelete}
         />
       </Box>
     </div>
@@ -54,6 +57,7 @@ const VirtualizedReviewList: React.FC<VirtualizedReviewListProps> = ({
   reviews,
   getAppInfoForReview,
   onQuestCreated,
+  onDelete,
   highlightedReviewId,
   height = 600,
   itemHeight = 200,
@@ -70,8 +74,9 @@ const VirtualizedReviewList: React.FC<VirtualizedReviewListProps> = ({
     reviews,
     getAppInfoForReview,
     onQuestCreated,
+    onDelete,
     highlightedReviewId,
-  }), [reviews, getAppInfoForReview, onQuestCreated, highlightedReviewId]);
+  }), [reviews, getAppInfoForReview, onQuestCreated, onDelete, highlightedReviewId]);
 
   // Memoize the list height calculation
   const listHeight = useMemo(() => {
