@@ -29,7 +29,7 @@ export async function processApps(): Promise<void> {
 
             if (review) {
                 const savedReviews = await ReviewModel.find({ user: user._id, appId: app._id }, null, { sort: { date: -1 }, limit: 10 });
-                const found = savedReviews.find(r => r.name === review.name && r.comment === review.comment && r.rating === review.rating);
+                const found = savedReviews.find(r => r.name === review.name && r.rating === review.rating);
                 if (!found) {
                     // classification
                     const result = await fetch(
@@ -82,6 +82,10 @@ async function getChromeReview(fullAppId: string): Promise<{ name: string, ratin
     const info = all[0].querySelector('h3').childNodes;
     const text = all[0].querySelector('p');
 
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    if (new Date(info[2].rawText || new Date()) < d) return null;
+
     return {
         name: info[0].rawText,
         rating: Number(info[1]['rawAttrs'].split('title="')[1].split(' ')[0]),
@@ -99,6 +103,10 @@ async function getPlayStoreReview(fullAppId: string) {
 
     if (!all?.data?.length) return null;
 
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    if (new Date(all.data[0].date || new Date()) < d) return null;
+
     return {
         name: all.data[0].userName,
         rating: all.data[0].score,
@@ -114,6 +122,10 @@ async function getAppStoreReview(fullAppId: string) {
     })
 
     if (!all?.length) return null;
+
+     const d = new Date();
+    d.setDate(d.getDate() - 1);
+    if (new Date(all[0].updated || new Date()) < d) return null;
 
     return {
         name: all[0].userName,
