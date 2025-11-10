@@ -44,7 +44,7 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
 
   const handleDeleteConfirm = () => {
     if (onDelete) {
-      onDelete(review.id);
+      onDelete(review._id);
     }
     setDeleteDialogOpen(false);
   };
