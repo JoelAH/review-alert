@@ -6,7 +6,7 @@ export default {
   events: [
    {
     schedule: {
-        rate: ['cron(0 */4 * * ? *)'], enabled: true
+        rate: ['cron(0 */2 * * ? *)'], enabled: true
     }
    }
   ],
