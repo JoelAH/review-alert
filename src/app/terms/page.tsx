@@ -55,7 +55,7 @@ export default function TermsOfService(): JSX.Element {
             <h2 className="text-xl font-semibold">4. Payments & Refunds</h2>
             <p className="mt-2">
               Paid plans are available via <strong>LemonSqueezy</strong>. All payment processing and refunds are handled by LemonSqueezy.
-              We do not store payment information or handle financial transactions directly. Refunds are subject to LemonSqueezy's policies.
+              We do not store payment information or handle financial transactions directly. Refunds are subject to LemonSqueezy&apos;s policies.
             </p>
           </div>
 

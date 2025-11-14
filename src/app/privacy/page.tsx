@@ -30,7 +30,7 @@ export default function PrivacyPolicy(): JSX.Element {
           <div>
             <h2 className="text-xl font-semibold">1. Introduction</h2>
             <p className="mt-2">
-              Reviews Quest ("we", "us", "our") provides a service that fetches reviews from app stores, analyzes them,
+              Reviews Quest (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;) provides a service that fetches reviews from app stores, analyzes them,
               and sends email notifications about new reviews. This Privacy Policy explains how we collect, use, and
               protect information when you use our website and service at <a className="underline" href={siteUrl}>{siteUrl}</a>.
             </p>
