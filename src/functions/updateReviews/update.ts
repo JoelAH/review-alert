@@ -48,10 +48,9 @@ export async function update(updatedIds: string[]): Promise<{ processed: string[
                         "Content-Type": "application/json",
                         "x-api-key": process.env.CLASS_KEY || ''
                     },
-                    cache: 'no-store'
                 }
             );
-            const data = await result.json();
+            const data: any = await result.json();
             for (let i = 0; i < data.results.length; i++) {
                 const review = await ReviewModel.findById(commentMap[i].id);
                 review.sentiment = data.results[i].sentiment.label;
@@ -105,7 +104,7 @@ async function getPlayStoreReviews(userId: string, appId: string, fullAppId: str
     const commentMap: { comment: string, id: any }[] = [];
     const all = await gplay.reviews({
         appId: fullAppId,
-        sort: gplay.sort.NEWEST,
+        sort: (gplay.sort as any).NEWEST,
         num: 10
     });
     if (!all?.data?.length) return;

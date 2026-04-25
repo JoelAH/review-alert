@@ -13,7 +13,8 @@ export async function processApps(): Promise<void> {
     const processed = { apps: 0, users: 0 };
     const users = await UserModel.find({});
     for (const user of users) {
-        for (const app of user.apps) {
+        const apps = user.apps.slice(0, 3);
+        for (const app of apps) {
             let review: { name: string, rating: number, date: Date, comment: string } | null = null;
             switch (app.store) {
                 case 'ChromeExt':
@@ -43,10 +44,9 @@ export async function processApps(): Promise<void> {
                                 "Content-Type": "application/json",
                                 "x-api-key": process.env.CLASS_KEY || ''
                             },
-                            cache: 'no-store'
                         }
                     );
-                    const data = await result.json();
+                    const data: any = await result.json();
 
                     const newReview = new ReviewModel({
                         user: user._id,
@@ -97,7 +97,7 @@ async function getChromeReview(fullAppId: string): Promise<{ name: string, ratin
 async function getPlayStoreReview(fullAppId: string) {
     const all = await gplay.reviews({
         appId: fullAppId,
-        sort: gplay.sort.NEWEST,
+        sort: (gplay.sort as any).NEWEST,
         num: 1
     });
 
