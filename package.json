@@ -21,7 +21,8 @@
     "dotenv": "^16.1.4",
     "google-play-scraper": "^10.0.0",
     "mongoose": "^8.0.0",
-    "node-html-parser": "^6.1.13"
+    "node-html-parser": "^6.1.13",
+    "openai": "^6.34.0"
   },
   "devDependencies": {
     "@serverless/typescript": "^4.30.0",

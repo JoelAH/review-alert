@@ -5,6 +5,8 @@ import gplay from "google-play-scraper";
 import appStoreScraper from 'app-store-scraper';
 import { parse } from 'node-html-parser';
 import axios from 'axios';
+import { classifyReviews } from "@libs/services/classify";
+import { Types } from "mongoose";
 
 const EMAIL_URL = process.env["EMAIL_URL"];
 const EMAIL_API_KEY = process.env["EMAIL_API_KEY"];
@@ -14,6 +16,7 @@ export async function processApps(): Promise<void> {
     const users = await UserModel.find({});
     for (const user of users) {
         const apps = user.apps.slice(0, 3);
+        const newReviews: { id: string; text: string; }[] = [];
         for (const app of apps) {
             let review: { name: string, rating: number, date: Date, comment: string } | null = null;
             switch (app.store) {
@@ -29,25 +32,9 @@ export async function processApps(): Promise<void> {
             }
 
             if (review) {
-                const savedReviews = await ReviewModel.find({ user: user._id, appId: app._id }, null, { sort: { date: -1 }, limit: 10 });
-                const found = savedReviews.find(r => r.name === review.name && r.rating === review.rating);
+                const savedReviews = await ReviewModel.find({ user: user._id, appId: app._id, name: review.name }, null, { sort: { date: -1 }, limit: 10 });
+                const found = savedReviews.length > 0;
                 if (!found) {
-                    // classification
-                    const result = await fetch(
-                        `${process.env.CLASS_URI}`,
-                        {
-                            method: 'POST',
-                            body: JSON.stringify({
-                                texts: [review.comment]
-                            }),
-                            headers: {
-                                "Content-Type": "application/json",
-                                "x-api-key": process.env.CLASS_KEY || ''
-                            },
-                        }
-                    );
-                    const data: any = await result.json();
-
                     const newReview = new ReviewModel({
                         user: user._id,
                         appId: app._id,
@@ -55,16 +42,26 @@ export async function processApps(): Promise<void> {
                         comment: review.comment,
                         date: review.date,
                         rating: review.rating,
-                        createdAt: new Date(),
-                        sentiment: data.results[0].sentiment.label,
-                        priority: data.results[0].priority.label,
-                        quest: data.results[0].category.label
+                        createdAt: new Date()
                     });
                     await newReview.save();
+                    newReviews.push({ id: newReview._id.toString(), text: review.comment });
                     await sendNotification(user.email, { name: review.name, date: review.date, score: review.rating, text: review.comment });
                 }
             }
             processed.apps++;
+        }
+
+        const classifieds = await classifyReviews(newReviews);
+        for (const classified of classifieds) {
+            await ReviewModel.updateOne(
+                { _id: new Types.ObjectId(classified.id) },
+                {
+                    sentiment: classified.sentiment,
+                    priority: classified.priority,
+                    quest: classified.category
+                }
+            );
         }
         processed.users++
     }
