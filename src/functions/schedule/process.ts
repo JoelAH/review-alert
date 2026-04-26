@@ -52,16 +52,20 @@ export async function processApps(): Promise<void> {
             processed.apps++;
         }
 
-        const classifieds = await classifyReviews(newReviews);
-        for (const classified of classifieds) {
-            await ReviewModel.updateOne(
-                { _id: new Types.ObjectId(classified.id) },
-                {
-                    sentiment: classified.sentiment,
-                    priority: classified.priority,
-                    quest: classified.category
-                }
-            );
+        try {
+            const classifieds = await classifyReviews(newReviews);
+            for (const classified of classifieds) {
+                await ReviewModel.updateOne(
+                    { _id: new Types.ObjectId(classified.id) },
+                    {
+                        sentiment: classified.sentiment,
+                        priority: classified.priority,
+                        quest: classified.category
+                    }
+                );
+            }
+        } catch (e) {
+            console.log(`Classification failed for user ${user._id}:`, e);
         }
         processed.users++
     }
