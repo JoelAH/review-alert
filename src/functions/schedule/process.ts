@@ -6,6 +6,7 @@ import appStoreScraper from 'app-store-scraper';
 import { parse } from 'node-html-parser';
 import axios from 'axios';
 import { classifyReviews } from "@libs/services/classify";
+import { AuditLogModel } from "@libs/models/audit-log";
 import { Types } from "mongoose";
 
 const EMAIL_URL = process.env["EMAIL_URL"];
@@ -46,6 +47,17 @@ export async function processApps(): Promise<void> {
                     });
                     await newReview.save();
                     newReviews.push({ id: newReview._id.toString(), text: review.comment });
+
+                    await AuditLogModel.create({
+                        user: user._id,
+                        reviewId: newReview._id,
+                        appId: app._id,
+                        event: 'REVIEW_CREATED',
+                        status: 'SUCCESS',
+                        message: `New review saved from ${app.store}`,
+                        meta: { store: app.store, rating: review.rating, reviewer: review.name }
+                    });
+
                     await sendNotification(user.email, { name: review.name, date: review.date, score: review.rating, text: review.comment });
                 }
             }
@@ -63,9 +75,26 @@ export async function processApps(): Promise<void> {
                         quest: classified.category
                     }
                 );
+
+                await AuditLogModel.create({
+                    user: user._id,
+                    reviewId: new Types.ObjectId(classified.id),
+                    event: 'REVIEW_CLASSIFIED',
+                    status: 'SUCCESS',
+                    message: `Classified as ${classified.sentiment} / ${classified.category} / ${classified.priority}`,
+                    meta: { sentiment: classified.sentiment, category: classified.category, priority: classified.priority, summary: classified.summary }
+                });
             }
         } catch (e) {
             console.log(`Classification failed for user ${user._id}:`, e);
+
+            await AuditLogModel.create({
+                user: user._id,
+                event: 'REVIEW_CLASSIFICATION_FAILED',
+                status: 'ERROR',
+                message: e instanceof Error ? e.message : String(e),
+                meta: { reviewIds: newReviews.map(r => r.id) }
+            });
         }
         processed.users++
     }
@@ -163,5 +192,12 @@ async function sendNotification(email: string, review: { name: string, date: Dat
     }
     catch (e) {
         console.log('error sending email');
+
+        await AuditLogModel.create({
+            event: 'NOTIFICATION_FAILED',
+            status: 'ERROR',
+            message: e instanceof Error ? e.message : String(e),
+            meta: { email }
+        });
     }
 }
