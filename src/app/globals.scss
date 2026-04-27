@@ -330,13 +330,6 @@ img {
   padding-bottom: 100%;
 }
 
-/* Color scheme support */
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-  }
-}
-
 /* Gamification notification animations */
 @keyframes bounce {
   0%, 20%, 53%, 80%, 100% {
