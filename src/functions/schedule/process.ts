@@ -57,8 +57,6 @@ export async function processApps(): Promise<void> {
                         message: `New review saved from ${app.store}`,
                         meta: { store: app.store, rating: review.rating, reviewer: review.name }
                     });
-
-                    await sendNotification(user.email, { name: review.name, date: review.date, score: review.rating, text: review.comment });
                 }
             }
             processed.apps++;
@@ -67,15 +65,23 @@ export async function processApps(): Promise<void> {
         try {
             const classifieds = await classifyReviews(newReviews);
             for (const classified of classifieds) {
+                const classifiedReview = await ReviewModel.findOne(
+                    { _id: new Types.ObjectId(classified.id) }
+                );
+
                 await ReviewModel.updateOne(
                     { _id: new Types.ObjectId(classified.id) },
                     {
                         sentiment: classified.sentiment,
                         priority: classified.priority,
-                        quest: classified.category
+                        quest: classified.category,
+                        summary: classified.summary
                     }
                 );
-
+                if (classifiedReview) {
+                    await sendNotification(user.email, { name: classifiedReview.name, date: classifiedReview.date, score: classifiedReview.rating, text: classifiedReview.comment, sentiment: classified.sentiment, priority: classified.priority, quest: classified.category });
+                }
+                
                 await AuditLogModel.create({
                     user: user._id,
                     reviewId: new Types.ObjectId(classified.id),
@@ -165,8 +171,8 @@ async function getAppStoreReview(fullAppId: string) {
     }
 }
 
-async function sendNotification(email: string, review: { name: string, date: Date, score: number, text: string }) {
-    const { name, date, score, text } = review;
+async function sendNotification(email: string, review: { name: string, date: Date, score: number, text: string, sentiment?: string, quest?: string, priority?: string }) {
+    const { name, date, score, text, sentiment, quest, priority } = review;
     try {
         // @ts-ignore
         await fetch(EMAIL_URL, {
@@ -178,6 +184,9 @@ async function sendNotification(email: string, review: { name: string, date: Dat
                     name: ${name},
                     date: ${date.toISOString()},
                     score: ${score},
+                    sentiment: ${sentiment || ''},
+                    quest: ${quest || ''},
+                    priority: ${priority || ''}
                     comment: ${text}`,
                 from: {
                     name: "App Review Alert",

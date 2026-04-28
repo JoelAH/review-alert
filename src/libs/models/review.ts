@@ -23,6 +23,11 @@ export const ReviewSchema = new Schema({
     required: false,
     index: true
   },
+  summary: {
+    type: String,
+    required: false,
+    index: true
+  },
   questId: { type: Schema.Types.ObjectId, required: false, index: true },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
@@ -44,6 +49,7 @@ export type Review = {
   sentiment: string;
   quest?: string;
   priority?: string;
+  summary?: string;
   questId?: string; // ObjectId as string, optional reference to created quest
   createdAt?: Date;
   updatedAt?: Date;

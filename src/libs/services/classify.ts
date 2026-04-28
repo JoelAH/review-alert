@@ -42,7 +42,7 @@ export async function classifyReviews(
   if (!reviews.length) return [];
 
   const response = await openai.chat.completions.create({
-    model: "o4-mini",
+    model: "o4-mini-2025-04-16",
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: JSON.stringify(reviews) },
