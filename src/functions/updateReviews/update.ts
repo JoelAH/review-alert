@@ -5,6 +5,7 @@ import { parse } from 'node-html-parser';
 import { ReviewModel } from "@libs/models/review";
 import gplay from "google-play-scraper";
 import appStoreScraper from 'app-store-scraper';
+import { classifyReviews, ReviewInput } from "@libs/services/classify";
 
 export async function update(updatedIds: string[]): Promise<{ processed: string[] }> {
 
@@ -37,27 +38,20 @@ export async function update(updatedIds: string[]): Promise<{ processed: string[
 
         // get classifications
         try {
-            const result = await fetch(
-                `${process.env.CLASS_URI}`,
-                {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        texts: commentMap.map(c => c.comment)
-                    }),
-                    headers: {
-                        "Content-Type": "application/json",
-                        "x-api-key": process.env.CLASS_KEY || ''
-                    },
+            const reviewInputs: ReviewInput[] = commentMap.map(c => ({
+                id: c.id,
+                text: c.comment
+            }));
+            const classifications = await classifyReviews(reviewInputs);
+            for (const classification of classifications) {
+                const review = await ReviewModel.findById(classification.id);
+                if (review) {
+                    review.sentiment = classification.sentiment;
+                    review.priority = classification.priority;
+                    review.quest = classification.category;
+                    review.summary = classification.summary;
+                    await review.save();
                 }
-            );
-            const data: any = await result.json();
-            for (let i = 0; i < data.results.length; i++) {
-                const review = await ReviewModel.findById(commentMap[i].id);
-                review.sentiment = data.results[i].sentiment.label;
-                review.priority = data.results[i].priority.label;
-                review.quest = data.results[i].category.label;
-
-                await review.save();
             }
         }
         catch (e) {
