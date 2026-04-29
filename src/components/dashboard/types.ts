@@ -21,6 +21,7 @@ export interface ReviewOverviewProps {
   sentimentBreakdown: {
     positive: number;
     negative: number;
+    neutral: number;
   };
   platformBreakdown: {
     GooglePlay: number;
@@ -30,6 +31,10 @@ export interface ReviewOverviewProps {
   questBreakdown?: {
     bug: number;
     featureRequest: number;
+    ui: number;
+    performance: number;
+    pricing: number;
+    onboarding: number;
     other: number;
   };
 }
@@ -38,8 +43,8 @@ export interface ReviewFiltersProps {
   filters: {
     platform?: 'GooglePlay' | 'AppleStore' | 'ChromeExt';
     rating?: number;
-    sentiment?: 'POSITIVE' | 'NEGATIVE';
-    quest?: 'BUG' | 'FEATURE_REQUEST' | 'OTHER';
+    sentiment?: 'POSITIVE' | 'NEGATIVE' | 'NEUTRAL';
+    quest?: 'BUG' | 'FEATURE_REQUEST' | 'UI' | 'PERFORMANCE' | 'PRICING' | 'ONBOARDING' | 'OTHER';
     search?: string;
   };
   onFiltersChange: (filters: ReviewFiltersProps['filters']) => void;

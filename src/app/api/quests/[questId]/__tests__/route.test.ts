@@ -36,10 +36,12 @@ jest.mock('@/lib/models/server/quest', () => ({
     findOneAndDelete: jest.fn(),
   },
   QuestType: {
-    BUG_FIX: "BUG_FIX",
+    BUG: "BUG",
     FEATURE_REQUEST: "FEATURE_REQUEST",
-    IMPROVEMENT: "IMPROVEMENT",
-    RESEARCH: "RESEARCH",
+    UI: "UI",
+    PERFORMANCE: "PERFORMANCE",
+    PRICING: "PRICING",
+    ONBOARDING: "ONBOARDING",
     OTHER: "OTHER"
   },
   QuestPriority: {
@@ -86,7 +88,7 @@ const mockQuest = {
   user: 'user123',
   title: 'Test Quest',
   details: 'Test details',
-  type: QuestType.BUG_FIX,
+  type: QuestType.BUG,
   priority: QuestPriority.HIGH,
   state: QuestState.OPEN,
   createdAt: new Date(),
@@ -96,7 +98,7 @@ const mockQuest = {
     user: 'user123',
     title: 'Test Quest',
     details: 'Test details',
-    type: QuestType.BUG_FIX,
+    type: QuestType.BUG,
     priority: QuestPriority.HIGH,
     state: QuestState.OPEN,
     createdAt: new Date(),

@@ -21,10 +21,12 @@ export interface QuestOverview {
     low: number;
   };
   typeBreakdown: {
-    bugFix: number;
+    bug: number;
     featureRequest: number;
-    improvement: number;
-    research: number;
+    ui: number;
+    performance: number;
+    pricing: number;
+    onboarding: number;
     other: number;
   };
 }

@@ -95,7 +95,7 @@ describe('CreateQuestButton Error Handling', () => {
       const mockCreatedQuest = {
         _id: 'new-quest-id',
         title: 'Review: Great app but has some bugs that need fixing',
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH,
       };
 
@@ -120,7 +120,7 @@ describe('CreateQuestButton Error Handling', () => {
         expect(mockQuestService.createQuest).toHaveBeenCalledWith({
           title: 'Review: Great app but has some bugs that need fixing',
           details: expect.stringContaining('From review by John Doe'),
-          type: QuestType.BUG_FIX,
+          type: QuestType.BUG,
           priority: QuestPriority.HIGH,
           reviewId: 'review-1',
         });
@@ -303,9 +303,9 @@ describe('CreateQuestButton Error Handling', () => {
 
     it('should map review quest types correctly', () => {
       const testCases = [
-        { reviewQuest: ReviewQuest.BUG, expectedType: QuestType.BUG_FIX },
+        { reviewQuest: ReviewQuest.BUG, expectedType: QuestType.BUG },
         { reviewQuest: ReviewQuest.FEATURE_REQUEST, expectedType: QuestType.FEATURE_REQUEST },
-        { reviewQuest: ReviewQuest.OTHER, expectedType: QuestType.IMPROVEMENT },
+        { reviewQuest: ReviewQuest.OTHER, expectedType: QuestType.OTHER },
       ];
 
       testCases.forEach(({ reviewQuest, expectedType }) => {

@@ -11,17 +11,19 @@ import {
 describe('Client Quest Types', () => {
   describe('QuestType enum', () => {
     it('should have all required quest types', () => {
-      expect(QuestType.BUG_FIX).toBe('BUG_FIX');
+      expect(QuestType.BUG).toBe('BUG');
       expect(QuestType.FEATURE_REQUEST).toBe('FEATURE_REQUEST');
-      expect(QuestType.IMPROVEMENT).toBe('IMPROVEMENT');
-      expect(QuestType.RESEARCH).toBe('RESEARCH');
+      expect(QuestType.UI).toBe('UI');
+      expect(QuestType.PERFORMANCE).toBe('PERFORMANCE');
+      expect(QuestType.PRICING).toBe('PRICING');
+      expect(QuestType.ONBOARDING).toBe('ONBOARDING');
       expect(QuestType.OTHER).toBe('OTHER');
     });
 
     it('should match server-side enum values', () => {
       const clientTypes = Object.values(QuestType);
-      expect(clientTypes).toHaveLength(5);
-      expect(clientTypes).toEqual(['BUG_FIX', 'FEATURE_REQUEST', 'IMPROVEMENT', 'RESEARCH', 'OTHER']);
+      expect(clientTypes).toHaveLength(7);
+      expect(clientTypes).toEqual(['BUG', 'FEATURE_REQUEST', 'UI', 'PERFORMANCE', 'PRICING', 'ONBOARDING', 'OTHER']);
     });
   });
 
@@ -59,7 +61,7 @@ describe('Client Quest Types', () => {
         _id: '507f1f77bcf86cd799439011',
         user: '507f1f77bcf86cd799439012',
         title: 'Test Quest',
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH,
         state: QuestState.OPEN
       };
@@ -97,7 +99,7 @@ describe('Client Quest Types', () => {
         _id: '507f1f77bcf86cd799439011',
         user: '507f1f77bcf86cd799439012',
         title: 'Test Quest',
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH,
         state: QuestState.OPEN,
         createdAt: new Date(),
@@ -108,7 +110,7 @@ describe('Client Quest Types', () => {
         _id: '507f1f77bcf86cd799439011',
         user: '507f1f77bcf86cd799439012',
         title: 'Test Quest',
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH,
         state: QuestState.OPEN,
         createdAt: '2024-01-01T00:00:00.000Z',
@@ -125,7 +127,7 @@ describe('Client Quest Types', () => {
       const createInput: CreateQuestInput = {
         user: '507f1f77bcf86cd799439012',
         title: 'New Quest',
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH
       };
 
@@ -183,7 +185,7 @@ describe('Client Quest Types', () => {
       const reviewQuestInput: CreateQuestFromReviewInput = {
         reviewId: '507f1f77bcf86cd799439013',
         title: 'Fix bug reported in review',
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH
       };
 
@@ -209,7 +211,7 @@ describe('Client Quest Types', () => {
   describe('Type compatibility', () => {
     it('should ensure enum values are consistent between client and server', () => {
       // This test ensures that if server enums change, client tests will fail
-      const expectedTypes = ['BUG_FIX', 'FEATURE_REQUEST', 'IMPROVEMENT', 'RESEARCH', 'OTHER'];
+      const expectedTypes = ['BUG', 'FEATURE_REQUEST', 'UI', 'PERFORMANCE', 'PRICING', 'ONBOARDING', 'OTHER'];
       const expectedPriorities = ['HIGH', 'MEDIUM', 'LOW'];
       const expectedStates = ['OPEN', 'IN_PROGRESS', 'DONE'];
 

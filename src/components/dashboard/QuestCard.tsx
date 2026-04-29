@@ -58,14 +58,18 @@ const getPriorityConfig = (priority: QuestPriority) => {
 // Helper function to get quest type label
 const getQuestTypeLabel = (type: QuestType) => {
     switch (type) {
-        case QuestType.BUG_FIX:
-            return 'Bug Fix';
+        case QuestType.BUG:
+            return 'Bug';
         case QuestType.FEATURE_REQUEST:
             return 'Feature Request';
-        case QuestType.IMPROVEMENT:
-            return 'Improvement';
-        case QuestType.RESEARCH:
-            return 'Research';
+        case QuestType.UI:
+            return 'UI';
+        case QuestType.PERFORMANCE:
+            return 'Performance';
+        case QuestType.PRICING:
+            return 'Pricing';
+        case QuestType.ONBOARDING:
+            return 'Onboarding';
         case QuestType.OTHER:
             return 'Other';
         default:

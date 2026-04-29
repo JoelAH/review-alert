@@ -66,7 +66,7 @@ const mockQuest = {
   _id: 'quest-1',
   title: 'Test Quest',
   details: 'Test details',
-  type: QuestType.BUG_FIX,
+  type: QuestType.BUG,
   priority: QuestPriority.HIGH,
   state: QuestState.OPEN,
   createdAt: new Date(),

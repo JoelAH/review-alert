@@ -24,7 +24,7 @@ const mockQuest: Quest = {
     reviewId: 'review-123',
     title: 'Fix login bug',
     details: 'Users cannot log in with Google OAuth',
-    type: QuestType.BUG_FIX,
+    type: QuestType.BUG,
     priority: QuestPriority.HIGH,
     state: QuestState.OPEN,
     createdAt: new Date('2024-01-01'),
@@ -523,7 +523,7 @@ describe('QuestModal', () => {
             await waitFor(() => {
                 expect(mockOnSubmit).toHaveBeenCalledWith(
                     expect.objectContaining({
-                        type: QuestType.BUG_FIX,
+                        type: QuestType.BUG,
                     })
                 );
             });

@@ -27,10 +27,12 @@ interface QuestsResponse {
       low: number;
     };
     typeBreakdown: {
-      bugFix: number;
+      bug: number;
       featureRequest: number;
-      improvement: number;
-      research: number;
+      ui: number;
+      performance: number;
+      pricing: number;
+      onboarding: number;
       other: number;
     };
   };
@@ -220,10 +222,12 @@ export async function GET(request: NextRequest) {
         low: allQuests.filter(q => q.priority === QuestPriority.LOW).length,
       },
       typeBreakdown: {
-        bugFix: allQuests.filter(q => q.type === QuestType.BUG_FIX).length,
+        bug: allQuests.filter(q => q.type === QuestType.BUG).length,
         featureRequest: allQuests.filter(q => q.type === QuestType.FEATURE_REQUEST).length,
-        improvement: allQuests.filter(q => q.type === QuestType.IMPROVEMENT).length,
-        research: allQuests.filter(q => q.type === QuestType.RESEARCH).length,
+        ui: allQuests.filter(q => q.type === QuestType.UI).length,
+        performance: allQuests.filter(q => q.type === QuestType.PERFORMANCE).length,
+        pricing: allQuests.filter(q => q.type === QuestType.PRICING).length,
+        onboarding: allQuests.filter(q => q.type === QuestType.ONBOARDING).length,
         other: allQuests.filter(q => q.type === QuestType.OTHER).length,
       },
     };

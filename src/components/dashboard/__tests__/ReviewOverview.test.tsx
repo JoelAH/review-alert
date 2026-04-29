@@ -19,6 +19,7 @@ const mockProps: ReviewOverviewProps = {
   sentimentBreakdown: {
     positive: 120,
     negative: 30,
+    neutral: 0,
   },
   platformBreakdown: {
     GooglePlay: 80,
@@ -28,6 +29,10 @@ const mockProps: ReviewOverviewProps = {
   questBreakdown: {
     bug: 25,
     featureRequest: 45,
+    ui: 0,
+    performance: 0,
+    pricing: 0,
+    onboarding: 0,
     other: 80,
   },
 };
@@ -99,6 +104,7 @@ describe('ReviewOverview', () => {
       sentimentBreakdown: {
         positive: 0,
         negative: 0,
+        neutral: 0,
       },
       platformBreakdown: {
         GooglePlay: 0,
@@ -122,6 +128,7 @@ describe('ReviewOverview', () => {
       sentimentBreakdown: {
         positive: 1,
         negative: 2,
+        neutral: 0,
       },
       platformBreakdown: {
         GooglePlay: 1,
@@ -170,6 +177,7 @@ describe('ReviewOverview', () => {
       sentimentBreakdown: {
         positive: 1000000,
         negative: 234567,
+        neutral: 0,
       },
       platformBreakdown: {
         GooglePlay: 500000,

@@ -82,7 +82,7 @@ const mockQuests: Quest[] = [
         user: 'user1',
         title: 'Fix login bug',
         details: 'Users cannot log in with Google',
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH,
         state: QuestState.OPEN,
         createdAt: new Date('2023-01-01'),
@@ -104,7 +104,7 @@ const mockQuests: Quest[] = [
         user: 'user1',
         title: 'Improve performance',
         details: 'Optimize loading times',
-        type: QuestType.IMPROVEMENT,
+        type: QuestType.UI,
         priority: QuestPriority.LOW,
         state: QuestState.DONE,
         createdAt: new Date('2023-01-03'),
@@ -146,7 +146,7 @@ describe('QuestsTab', () => {
                 overview: {
                     stateBreakdown: { open: 1, inProgress: 1, done: 1 },
                     priorityBreakdown: { high: 1, medium: 1, low: 1 },
-                    typeBreakdown: { bugFix: 1, featureRequest: 1, improvement: 1, research: 0, other: 0 },
+                    typeBreakdown: { bug: 1, featureRequest: 1, ui: 1, performance: 0, pricing: 0, onboarding: 0, other: 0 },
                 },
             });
         });
@@ -194,7 +194,7 @@ describe('QuestsTab', () => {
                 overview: {
                     stateBreakdown: { open: 1, inProgress: 1, done: 1 },
                     priorityBreakdown: { high: 1, medium: 1, low: 1 },
-                    typeBreakdown: { bugFix: 1, featureRequest: 1, improvement: 1, research: 0, other: 0 },
+                    typeBreakdown: { bug: 1, featureRequest: 1, ui: 1, performance: 0, pricing: 0, onboarding: 0, other: 0 },
                 },
             });
 
@@ -220,7 +220,7 @@ describe('QuestsTab', () => {
                 overview: {
                     stateBreakdown: { open: 0, inProgress: 0, done: 0 },
                     priorityBreakdown: { high: 0, medium: 0, low: 0 },
-                    typeBreakdown: { bugFix: 0, featureRequest: 0, improvement: 0, research: 0, other: 0 },
+                    typeBreakdown: { bug: 0, featureRequest: 0, ui: 0, performance: 0, pricing: 0, onboarding: 0, other: 0 },
                 },
             });
 
@@ -269,7 +269,7 @@ describe('QuestsTab', () => {
                     overview: {
                         stateBreakdown: { open: 1, inProgress: 1, done: 1 },
                         priorityBreakdown: { high: 1, medium: 1, low: 1 },
-                        typeBreakdown: { bugFix: 1, featureRequest: 1, improvement: 1, research: 0, other: 0 },
+                        typeBreakdown: { bug: 1, featureRequest: 1, ui: 1, performance: 0, pricing: 0, onboarding: 0, other: 0 },
                     },
                 });
 
@@ -298,7 +298,7 @@ describe('QuestsTab', () => {
                 overview: {
                     stateBreakdown: { open: 1, inProgress: 1, done: 1 },
                     priorityBreakdown: { high: 1, medium: 1, low: 1 },
-                    typeBreakdown: { bugFix: 1, featureRequest: 1, improvement: 1, research: 0, other: 0 },
+                    typeBreakdown: { bug: 1, featureRequest: 1, ui: 1, performance: 0, pricing: 0, onboarding: 0, other: 0 },
                 },
             });
         });
@@ -357,7 +357,7 @@ describe('QuestsTab', () => {
                 overview: {
                     stateBreakdown: { open: 1, inProgress: 1, done: 1 },
                     priorityBreakdown: { high: 1, medium: 1, low: 1 },
-                    typeBreakdown: { bugFix: 1, featureRequest: 1, improvement: 1, research: 0, other: 0 },
+                    typeBreakdown: { bug: 1, featureRequest: 1, ui: 1, performance: 0, pricing: 0, onboarding: 0, other: 0 },
                 },
             });
         });
@@ -430,7 +430,7 @@ describe('QuestsTab', () => {
                 overview: {
                     stateBreakdown: { open: 1, inProgress: 1, done: 1 },
                     priorityBreakdown: { high: 1, medium: 1, low: 1 },
-                    typeBreakdown: { bugFix: 1, featureRequest: 1, improvement: 1, research: 0, other: 0 },
+                    typeBreakdown: { bug: 1, featureRequest: 1, ui: 1, performance: 0, pricing: 0, onboarding: 0, other: 0 },
                 },
             });
         });

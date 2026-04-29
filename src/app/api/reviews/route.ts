@@ -23,6 +23,7 @@ interface ReviewsResponse {
     sentimentBreakdown: {
       positive: number;
       negative: number;
+      neutral: number;
     };
     platformBreakdown: {
       GooglePlay: number;
@@ -32,6 +33,10 @@ interface ReviewsResponse {
     questBreakdown: {
       bug: number;
       featureRequest: number;
+      ui: number;
+      performance: number;
+      pricing: number;
+      onboarding: number;
       other: number;
     };
   };
@@ -56,6 +61,7 @@ export async function GET(request: NextRequest) {
     }
 
     const uid = decodedClaims.uid;
+    console.log('uid', uid)
 
     // Apply rate limiting
     const rateLimitId = getRateLimitIdentifier(request, uid);
@@ -85,6 +91,7 @@ export async function GET(request: NextRequest) {
     let user;
     try {
       user = await UserModel.findOne({ uid });
+      console.log('user', user)
     } catch (error) {
       return handleDatabaseError(error);
     }
@@ -177,9 +184,9 @@ export async function GET(request: NextRequest) {
           hasMore: false,
           totalCount: 0,
           overview: {
-            sentimentBreakdown: { positive: 0, negative: 0 },
+            sentimentBreakdown: { positive: 0, negative: 0, neutral: 0 },
             platformBreakdown: { GooglePlay: 0, AppleStore: 0, ChromeExt: 0 },
-            questBreakdown: { bug: 0, featureRequest: 0, other: 0 }
+            questBreakdown: { bug: 0, featureRequest: 0, ui: 0, performance: 0, pricing: 0, onboarding: 0, other: 0 }
           }
         };
         return NextResponse.json(emptyResponse);
@@ -217,6 +224,7 @@ export async function GET(request: NextRequest) {
     // Fetch reviews with pagination and optimized query
     let reviews;
     try {
+      console.log('filter', filter);
       reviews = await ReviewModel.find(filter)
         .sort({ date: -1, _id: -1 }) // Add _id for consistent sorting
         .skip(skip)
@@ -264,11 +272,26 @@ export async function GET(request: NextRequest) {
             negativeReviews: {
               $sum: { $cond: [{ $eq: ["$sentiment", "NEGATIVE"] }, 1, 0] }
             },
+            neutralReviews: {
+              $sum: { $cond: [{ $eq: ["$sentiment", "NEUTRAL"] }, 1, 0] }
+            },
             bugReviews: {
               $sum: { $cond: [{ $eq: ["$quest", "BUG"] }, 1, 0] }
             },
             featureRequestReviews: {
               $sum: { $cond: [{ $eq: ["$quest", "FEATURE_REQUEST"] }, 1, 0] }
+            },
+            uiReviews: {
+              $sum: { $cond: [{ $eq: ["$quest", "UI"] }, 1, 0] }
+            },
+            performanceReviews: {
+              $sum: { $cond: [{ $eq: ["$quest", "PERFORMANCE"] }, 1, 0] }
+            },
+            pricingReviews: {
+              $sum: { $cond: [{ $eq: ["$quest", "PRICING"] }, 1, 0] }
+            },
+            onboardingReviews: {
+              $sum: { $cond: [{ $eq: ["$quest", "ONBOARDING"] }, 1, 0] }
             },
             otherReviews: {
               $sum: { $cond: [{ $or: [{ $eq: ["$quest", "OTHER"] }, { $eq: [{ $type: "$quest" }, 'missing'] }] }, 1, 0] }
@@ -286,8 +309,13 @@ export async function GET(request: NextRequest) {
       totalReviews: 0,
       positiveReviews: 0,
       negativeReviews: 0,
+      neutralReviews: 0,
       bugReviews: 0,
       featureRequestReviews: 0,
+      uiReviews: 0,
+      performanceReviews: 0,
+      pricingReviews: 0,
+      onboardingReviews: 0,
       otherReviews: 0,
       reviewsByApp: []
     };
@@ -296,6 +324,7 @@ export async function GET(request: NextRequest) {
     const sentimentBreakdown = {
       positive: stats.positiveReviews,
       negative: stats.negativeReviews,
+      neutral: stats.neutralReviews,
     };
 
     // Platform breakdown - need to map appIds to platforms
@@ -322,6 +351,10 @@ export async function GET(request: NextRequest) {
     const questBreakdown = {
       bug: stats.bugReviews,
       featureRequest: stats.featureRequestReviews,
+      ui: stats.uiReviews,
+      performance: stats.performanceReviews,
+      pricing: stats.pricingReviews,
+      onboarding: stats.onboardingReviews,
       other: stats.otherReviews,
     };
 

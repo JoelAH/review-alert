@@ -1,9 +1,11 @@
 // Client-side quest types
 export enum QuestType {
-  BUG_FIX = "BUG_FIX",
+  BUG = "BUG",
   FEATURE_REQUEST = "FEATURE_REQUEST",
-  IMPROVEMENT = "IMPROVEMENT",
-  RESEARCH = "RESEARCH",
+  UI = "UI",
+  PERFORMANCE = "PERFORMANCE",
+  PRICING = "PRICING",
+  ONBOARDING = "ONBOARDING",
   OTHER = "OTHER"
 }
 

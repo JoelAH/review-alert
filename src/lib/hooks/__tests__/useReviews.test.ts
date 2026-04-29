@@ -33,6 +33,7 @@ const mockResponse = {
     sentimentBreakdown: {
       positive: 8,
       negative: 2,
+      neutral: 0,
     },
     platformBreakdown: {
       GooglePlay: 5,
@@ -42,6 +43,10 @@ const mockResponse = {
     questBreakdown: {
       bug: 2,
       featureRequest: 6,
+      ui: 0,
+      performance: 0,
+      pricing: 0,
+      onboarding: 0,
       other: 2,
     },
   },
@@ -381,7 +386,7 @@ describe('useReviewOverview', () => {
 
     const refreshedOverview = {
       ...mockResponse.overview,
-      sentimentBreakdown: { positive: 10, negative: 0 },
+      sentimentBreakdown: { positive: 10, negative: 0, neutral: 0 },
     };
     mockFetch.mockResolvedValueOnce({
       ok: true,

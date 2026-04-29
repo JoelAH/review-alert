@@ -5,8 +5,8 @@ import { Review } from '@/lib/models/client/review';
 export interface ReviewFilters {
   platform?: 'GooglePlay' | 'AppleStore' | 'ChromeExt';
   rating?: number;
-  sentiment?: 'POSITIVE' | 'NEGATIVE';
-  quest?: 'BUG' | 'FEATURE_REQUEST' | 'OTHER';
+  sentiment?: 'POSITIVE' | 'NEGATIVE' | 'NEUTRAL';
+  quest?: 'BUG' | 'FEATURE_REQUEST' | 'UI' | 'PERFORMANCE' | 'PRICING' | 'ONBOARDING' | 'OTHER';
   search?: string;
 }
 
@@ -14,6 +14,7 @@ export interface ReviewOverview {
   sentimentBreakdown: {
     positive: number;
     negative: number;
+    neutral: number;
   };
   platformBreakdown: {
     GooglePlay: number;
@@ -23,6 +24,10 @@ export interface ReviewOverview {
   questBreakdown: {
     bug: number;
     featureRequest: number;
+    ui: number;
+    performance: number;
+    pricing: number;
+    onboarding: number;
     other: number;
   };
 }

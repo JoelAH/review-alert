@@ -39,7 +39,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFil
     const value = event.target.value;
     onFiltersChange({
       ...filters,
-      sentiment: value === 'all' ? undefined : value as 'POSITIVE' | 'NEGATIVE'
+      sentiment: value === 'all' ? undefined : value as 'POSITIVE' | 'NEGATIVE' | 'NEUTRAL'
     });
   }, [filters, onFiltersChange]);
 
@@ -47,7 +47,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFil
     const value = event.target.value;
     onFiltersChange({
       ...filters,
-      quest: value === 'all' ? undefined : value as 'BUG' | 'FEATURE_REQUEST' | 'OTHER'
+      quest: value === 'all' ? undefined : value as 'BUG' | 'FEATURE_REQUEST' | 'UI' | 'PERFORMANCE' | 'PRICING' | 'ONBOARDING' | 'OTHER'
     });
   }, [filters, onFiltersChange]);
 
@@ -98,6 +98,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFil
     switch (sentiment) {
       case 'POSITIVE': return 'Positive';
       case 'NEGATIVE': return 'Negative';
+      case 'NEUTRAL': return 'Neutral';
       default: return sentiment;
     }
   };
@@ -106,6 +107,10 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFil
     switch (quest) {
       case 'BUG': return 'Bug Reports';
       case 'FEATURE_REQUEST': return 'Feature Requests';
+      case 'UI': return 'UI';
+      case 'PERFORMANCE': return 'Performance';
+      case 'PRICING': return 'Pricing';
+      case 'ONBOARDING': return 'Onboarding';
       case 'OTHER': return 'Other';
       default: return quest;
     }
@@ -258,6 +263,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFil
               <option value="all">All Sentiment</option>
               <option value="POSITIVE">Positive</option>
               <option value="NEGATIVE">Negative</option>
+              <option value="NEUTRAL">Neutral</option>
             </select>
           </Box>
         </Grid>
@@ -294,6 +300,10 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFil
               <option value="all">All Types</option>
               <option value="BUG">Bug Reports</option>
               <option value="FEATURE_REQUEST">Feature Requests</option>
+              <option value="UI">UI</option>
+              <option value="PERFORMANCE">Performance</option>
+              <option value="PRICING">Pricing</option>
+              <option value="ONBOARDING">Onboarding</option>
               <option value="OTHER">Other</option>
             </select>
           </Box>
