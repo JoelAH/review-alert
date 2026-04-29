@@ -19,21 +19,21 @@ export async function processApps(): Promise<void> {
         const apps = user.apps.slice(0, 3);
         const newReviews: { id: string; text: string; }[] = [];
         for (const app of apps) {
-            let review: { name: string, rating: number, date: Date, comment: string } | null = null;
+            let reviews: { name: string, rating: number, date: Date, comment: string }[] = [];
             switch (app.store) {
                 case 'ChromeExt':
-                    review = await getChromeReview(app.appId);
+                    reviews = await getChromeReviews(app.appId);
                     break;
                 case 'GooglePlay':
-                    review = await getPlayStoreReview(app.appId);
+                    reviews = await getPlayStoreReviews(app.appId);
                     break;
                 case 'AppleStore':
-                    review = await getAppStoreReview(app.appId);
+                    reviews = await getAppStoreReviews(app.appId);
                     break;
             }
 
-            if (review) {
-                const savedReviews = await ReviewModel.find({ user: user._id, appId: app._id, name: review.name }, null, { sort: { date: -1 }, limit: 10 });
+            for (const review of reviews) {
+                const savedReviews = await ReviewModel.find({ user: user._id, appId: app._id, name: review.name, date: review.date }, null, { limit: 1 });
                 const found = savedReviews.length > 0;
                 if (!found) {
                     const newReview = new ReviewModel({
@@ -108,67 +108,89 @@ export async function processApps(): Promise<void> {
     console.log(`Finished processing ${processed.users} users & ${processed.apps} apps`)
 }
 
-async function getChromeReview(fullAppId: string): Promise<{ name: string, rating: number, date: Date, comment: string } | null> {
+async function getChromeReviews(fullAppId: string): Promise<{ name: string, rating: number, date: Date, comment: string }[]> {
     const response = await axios.get(`https://chrome.google.com/webstore/detail/${fullAppId}/reviews`);
     const root = parse(response.data);
 
     const all = root.querySelectorAll('section.T7rvce');
-    if (!all.length) return null;
+    if (!all.length) return [];
 
-    const info = all[0].querySelector('h3').childNodes;
-    const text = all[0].querySelector('p');
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 1);
 
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    if (new Date(info[2].rawText || new Date()) < d) return null;
+    const results: { name: string, rating: number, date: Date, comment: string }[] = [];
+    for (const section of all) {
+        const info = section.querySelector('h3')?.childNodes;
+        const text = section.querySelector('p');
+        if (!info || info.length < 3 || !text) continue;
 
-    return {
-        name: info[0].rawText,
-        rating: Number(info[1]['rawAttrs'].split('title="')[1].split(' ')[0]),
-        date: new Date(info[2].rawText || new Date()),
-        comment: text.rawText
+        const reviewDate = new Date(info[2].rawText || new Date());
+        if (reviewDate < cutoff) continue;
+
+        results.push({
+            name: info[0].rawText,
+            rating: Number(info[1]['rawAttrs'].split('title="')[1].split(' ')[0]),
+            date: reviewDate,
+            comment: text.rawText
+        });
     }
+
+    return results;
 }
 
-async function getPlayStoreReview(fullAppId: string) {
+async function getPlayStoreReviews(fullAppId: string): Promise<{ name: string, rating: number, date: Date, comment: string }[]> {
     const all = await gplay.reviews({
         appId: fullAppId,
         sort: (gplay.sort as any).NEWEST,
-        num: 1
+        num: 10
     });
 
-    if (!all?.data?.length) return null;
+    if (!all?.data?.length) return [];
 
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    if (new Date(all.data[0].date || new Date()) < d) return null;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 1);
 
-    return {
-        name: all.data[0].userName,
-        rating: all.data[0].score,
-        date: new Date(all.data[0].date || new Date()),
-        comment: all.data[0].text
+    const results: { name: string, rating: number, date: Date, comment: string }[] = [];
+    for (const entry of all.data) {
+        const reviewDate = new Date(entry.date || new Date());
+        if (reviewDate < cutoff) continue;
+
+        results.push({
+            name: entry.userName,
+            rating: entry.score,
+            date: reviewDate,
+            comment: entry.text
+        });
     }
+
+    return results;
 }
 
-async function getAppStoreReview(fullAppId: string) {
+async function getAppStoreReviews(fullAppId: string): Promise<{ name: string, rating: number, date: Date, comment: string }[]> {
     const all = await appStoreScraper.reviews({
         id: fullAppId,
         sort: appStoreScraper.sort.RECENT
-    })
+    });
 
-    if (!all?.length) return null;
+    if (!all?.length) return [];
 
-     const d = new Date();
-    d.setDate(d.getDate() - 1);
-    if (new Date(all[0].updated || new Date()) < d) return null;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 1);
 
-    return {
-        name: all[0].userName,
-        rating: all[0].score,
-        date: new Date(all[0].updated || new Date()),
-        comment: all[0].text
+    const results: { name: string, rating: number, date: Date, comment: string }[] = [];
+    for (const entry of all) {
+        const reviewDate = new Date(entry.updated || new Date());
+        if (reviewDate < cutoff) continue;
+
+        results.push({
+            name: entry.userName,
+            rating: entry.score,
+            date: reviewDate,
+            comment: entry.text
+        });
     }
+
+    return results;
 }
 
 async function sendNotification(email: string, review: { name: string, date: Date, score: number, text: string, sentiment?: string, quest?: string, priority?: string }) {
