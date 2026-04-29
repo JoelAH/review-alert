@@ -223,6 +223,7 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
   };
 
   return (
+    <>
     <Tooltip title={getSentimentTooltip()} arrow placement="left">
       <Card
         sx={{
@@ -379,32 +380,34 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
           </Box>
         </CardContent>
 
-        {/* Delete Confirmation Dialog */}
-        <Dialog
-          open={deleteDialogOpen}
-          onClose={handleDeleteCancel}
-          aria-labelledby="delete-dialog-title"
-          aria-describedby="delete-dialog-description"
-        >
-          <DialogTitle id="delete-dialog-title">
-            Delete Review
-          </DialogTitle>
-          <DialogContent>
-            <DialogContentText id="delete-dialog-description">
-              Are you sure you want to delete this review from {decodeHtmlEntities(review.name)}? This action cannot be undone.
-            </DialogContentText>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={handleDeleteCancel} color="primary">
-              Cancel
-            </Button>
-            <Button onClick={handleDeleteConfirm} color="error" variant="contained">
-              Delete
-            </Button>
-          </DialogActions>
-        </Dialog>
       </Card>
     </Tooltip>
+
+    {/* Delete Confirmation Dialog - rendered outside Card/Tooltip to avoid positioning issues from CSS transforms */}
+    <Dialog
+      open={deleteDialogOpen}
+      onClose={handleDeleteCancel}
+      aria-labelledby="delete-dialog-title"
+      aria-describedby="delete-dialog-description"
+    >
+      <DialogTitle id="delete-dialog-title">
+        Delete Review
+      </DialogTitle>
+      <DialogContent>
+        <DialogContentText id="delete-dialog-description">
+          Are you sure you want to delete this review from {decodeHtmlEntities(review.name)}? This action cannot be undone.
+        </DialogContentText>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={handleDeleteCancel} color="primary">
+          Cancel
+        </Button>
+        <Button onClick={handleDeleteConfirm} color="error" variant="contained">
+          Delete
+        </Button>
+      </DialogActions>
+    </Dialog>
+    </>
   );
 });
 
