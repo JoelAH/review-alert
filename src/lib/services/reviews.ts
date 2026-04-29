@@ -8,6 +8,7 @@ export interface ReviewFilters {
   sentiment?: 'POSITIVE' | 'NEGATIVE' | 'NEUTRAL';
   quest?: 'BUG' | 'FEATURE_REQUEST' | 'UI' | 'PERFORMANCE' | 'PRICING' | 'ONBOARDING' | 'OTHER';
   search?: string;
+  appId?: string;
 }
 
 export interface ReviewOverview {
@@ -82,6 +83,9 @@ export class ReviewsService {
     }
     if (filters.quest) {
       params.append('quest', filters.quest);
+    }
+    if (filters.appId) {
+      params.append('appId', filters.appId);
     }
 
     const response = await fetch(`${this.API_BASE_URL}?${params.toString()}`, {

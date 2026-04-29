@@ -39,6 +39,12 @@ export interface ReviewOverviewProps {
   };
 }
 
+export interface AppOption {
+  _id: string;
+  appName: string;
+  store: 'ChromeExt' | 'GooglePlay' | 'AppleStore';
+}
+
 export interface ReviewFiltersProps {
   filters: {
     platform?: 'GooglePlay' | 'AppleStore' | 'ChromeExt';
@@ -46,7 +52,9 @@ export interface ReviewFiltersProps {
     sentiment?: 'POSITIVE' | 'NEGATIVE' | 'NEUTRAL';
     quest?: 'BUG' | 'FEATURE_REQUEST' | 'UI' | 'PERFORMANCE' | 'PRICING' | 'ONBOARDING' | 'OTHER';
     search?: string;
+    appId?: string;
   };
+  apps?: AppOption[];
   onFiltersChange: (filters: ReviewFiltersProps['filters']) => void;
 }
 

@@ -270,6 +270,11 @@ export default function FeedTab({ user, highlightedReviewId, onQuestCountChange 
                                 ) : (
                                     <ReviewFilters
                                         filters={filters}
+                                        apps={user?.apps?.map(app => ({
+                                            _id: app._id,
+                                            appName: app.appName || `App (${app.store})`,
+                                            store: app.store
+                                        })) || []}
                                         onFiltersChange={handleFiltersChange}
                                     />
                                 )}

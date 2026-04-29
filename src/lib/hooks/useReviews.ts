@@ -13,6 +13,7 @@ export interface ReviewFilters {
   sentiment?: 'POSITIVE' | 'NEGATIVE' | 'NEUTRAL';
   quest?: 'BUG' | 'FEATURE_REQUEST' | 'UI' | 'PERFORMANCE' | 'PRICING' | 'ONBOARDING' | 'OTHER';
   search?: string;
+  appId?: string;
 }
 
 export interface ReviewOverview {

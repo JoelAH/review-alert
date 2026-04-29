@@ -91,7 +91,6 @@ export async function GET(request: NextRequest) {
     let user;
     try {
       user = await UserModel.findOne({ uid });
-      console.log('user', user)
     } catch (error) {
       return handleDatabaseError(error);
     }
@@ -165,6 +164,11 @@ export async function GET(request: NextRequest) {
 
     const quest = questValidation.sanitized;
 
+    // Validate appId parameter
+    const appIdParam = searchParams.get("appId");
+    const appIdValidation = validateQueryParam(appIdParam, {});
+    const appId = appIdValidation.sanitized;
+
     // Build filter query with proper sanitization
     const filter: any = { user: user._id };
 
@@ -190,6 +194,31 @@ export async function GET(request: NextRequest) {
           }
         };
         return NextResponse.json(emptyResponse);
+      }
+    }
+    
+    // Filter by specific app
+    if (appId) {
+      const sanitizedAppId = sanitizeObjectId(appId);
+      if (sanitizedAppId) {
+        // Verify the app belongs to this user
+        const userOwnsApp = user.apps?.some((app: any) => app._id?.toString() === sanitizedAppId.toString());
+        if (userOwnsApp) {
+          filter.appId = sanitizedAppId;
+        } else {
+          // App doesn't belong to user, return empty result
+          const emptyResponse: ReviewsResponse = {
+            reviews: [],
+            hasMore: false,
+            totalCount: 0,
+            overview: {
+              sentimentBreakdown: { positive: 0, negative: 0, neutral: 0 },
+              platformBreakdown: { GooglePlay: 0, AppleStore: 0, ChromeExt: 0 },
+              questBreakdown: { bug: 0, featureRequest: 0, ui: 0, performance: 0, pricing: 0, onboarding: 0, other: 0 }
+            }
+          };
+          return NextResponse.json(emptyResponse);
+        }
       }
     }
 
