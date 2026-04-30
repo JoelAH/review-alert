@@ -20,6 +20,11 @@ import {
   Help as HelpIcon,
   TrendingUp as PositiveIcon,
   TrendingDown as NegativeIcon,
+  TrendingFlat as NeutralIcon,
+  DesignServices as UIIcon,
+  Speed as PerformanceIcon,
+  AttachMoney as PricingIcon,
+  School as OnboardingIcon,
 } from '@mui/icons-material';
 import { ReviewOverviewProps } from './types';
 
@@ -34,6 +39,7 @@ const ReviewOverview: React.FC<ReviewOverviewProps> = React.memo(({
   // Calculate percentages
   const positivePercentage = totalReviews > 0 ? (sentimentBreakdown.positive / totalReviews) * 100 : 0;
   const negativePercentage = totalReviews > 0 ? (sentimentBreakdown.negative / totalReviews) * 100 : 0;
+  const neutralPercentage = totalReviews > 0 ? ((sentimentBreakdown.neutral || 0) / totalReviews) * 100 : 0;
 
   const platformData = [
     {
@@ -78,7 +84,35 @@ const ReviewOverview: React.FC<ReviewOverviewProps> = React.memo(({
       color: '#FF9800',
     },
     {
-      name: 'Other Feedback',
+      name: 'UI',
+      count: questBreakdown.ui,
+      percentage: totalReviews > 0 ? (questBreakdown.ui / totalReviews) * 100 : 0,
+      icon: <UIIcon sx={{ color: '#9C27B0' }} />,
+      color: '#9C27B0',
+    },
+    {
+      name: 'Performance',
+      count: questBreakdown.performance,
+      percentage: totalReviews > 0 ? (questBreakdown.performance / totalReviews) * 100 : 0,
+      icon: <PerformanceIcon sx={{ color: '#2196F3' }} />,
+      color: '#2196F3',
+    },
+    {
+      name: 'Pricing',
+      count: questBreakdown.pricing,
+      percentage: totalReviews > 0 ? (questBreakdown.pricing / totalReviews) * 100 : 0,
+      icon: <PricingIcon sx={{ color: '#4CAF50' }} />,
+      color: '#4CAF50',
+    },
+    {
+      name: 'Onboarding',
+      count: questBreakdown.onboarding,
+      percentage: totalReviews > 0 ? (questBreakdown.onboarding / totalReviews) * 100 : 0,
+      icon: <OnboardingIcon sx={{ color: '#00BCD4' }} />,
+      color: '#00BCD4',
+    },
+    {
+      name: 'Other',
       count: questBreakdown.other,
       percentage: totalReviews > 0 ? (questBreakdown.other / totalReviews) * 100 : 0,
       icon: <HelpIcon sx={{ color: '#9E9E9E' }} />,
@@ -164,11 +198,25 @@ const ReviewOverview: React.FC<ReviewOverviewProps> = React.memo(({
                         width: '100%',
                         height: '100%',
                         borderRadius: '50%',
-                        background: `conic-gradient(
-                          #F44336 0deg ${(questBreakdown.bug / totalReviews) * 360}deg,
-                          #FF9800 ${(questBreakdown.bug / totalReviews) * 360}deg ${((questBreakdown.bug + questBreakdown.featureRequest) / totalReviews) * 360}deg,
-                          #9E9E9E ${((questBreakdown.bug + questBreakdown.featureRequest) / totalReviews) * 360}deg 360deg
-                        )`,
+                        background: (() => {
+                          const segments = [
+                            { count: questBreakdown.bug, color: '#F44336' },
+                            { count: questBreakdown.featureRequest, color: '#FF9800' },
+                            { count: questBreakdown.ui, color: '#9C27B0' },
+                            { count: questBreakdown.performance, color: '#2196F3' },
+                            { count: questBreakdown.pricing, color: '#4CAF50' },
+                            { count: questBreakdown.onboarding, color: '#00BCD4' },
+                            { count: questBreakdown.other, color: '#9E9E9E' },
+                          ];
+                          let cumulative = 0;
+                          const parts = segments.map(s => {
+                            const start = (cumulative / totalReviews) * 360;
+                            cumulative += s.count;
+                            const end = (cumulative / totalReviews) * 360;
+                            return `${s.color} ${start}deg ${end}deg`;
+                          });
+                          return `conic-gradient(${parts.join(', ')})`;
+                        })(),
                         position: 'relative',
                       }}
                     >
@@ -294,6 +342,35 @@ const ReviewOverview: React.FC<ReviewOverviewProps> = React.memo(({
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
                       {negativePercentage.toFixed(1)}% of total
+                    </Typography>
+                  </Box>
+                </Box>
+
+                {/* Neutral Counter */}
+                <Box
+                  sx={{
+                    flex: 1,
+                    textAlign: 'center',
+                    p: 1.5,
+                    backgroundColor: 'rgba(158, 158, 158, 0.1)',
+                    borderRadius: 2,
+                    border: '2px solid #9E9E9E',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 1.5,
+                  }}
+                >
+                  <NeutralIcon sx={{ color: '#9E9E9E', fontSize: 32 }} />
+                  <Box sx={{ textAlign: 'left' }}>
+                    <Typography variant="h4" component="div" sx={{ fontWeight: 700, color: '#9E9E9E', fontSize: '1.8rem' }}>
+                      {sentimentBreakdown.neutral || 0}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
+                      Neutral Reviews
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {neutralPercentage.toFixed(1)}% of total
                     </Typography>
                   </Box>
                 </Box>

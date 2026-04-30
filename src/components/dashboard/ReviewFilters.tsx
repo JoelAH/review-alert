@@ -17,8 +17,17 @@ import { ReviewFiltersProps } from './types';
 
 const SEARCH_DEBOUNCE_DELAY = 500; // ms
 
-const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFiltersChange }) => {
+const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps, onFiltersChange }) => {
   const searchTimeoutRef = useRef<NodeJS.Timeout>();
+
+  const handleAppChange = useCallback((event: SelectChangeEvent<string>) => {
+    const value = event.target.value;
+    onFiltersChange({
+      ...filters,
+      appId: value === 'all' ? undefined : value
+    });
+  }, [filters, onFiltersChange]);
+
   const handlePlatformChange = useCallback((event: SelectChangeEvent<string>) => {
     const value = event.target.value;
     onFiltersChange({
@@ -39,7 +48,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFil
     const value = event.target.value;
     onFiltersChange({
       ...filters,
-      sentiment: value === 'all' ? undefined : value as 'POSITIVE' | 'NEGATIVE'
+      sentiment: value === 'all' ? undefined : value as 'POSITIVE' | 'NEGATIVE' | 'NEUTRAL'
     });
   }, [filters, onFiltersChange]);
 
@@ -47,7 +56,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFil
     const value = event.target.value;
     onFiltersChange({
       ...filters,
-      quest: value === 'all' ? undefined : value as 'BUG' | 'FEATURE_REQUEST' | 'OTHER'
+      quest: value === 'all' ? undefined : value as 'BUG' | 'FEATURE_REQUEST' | 'UI' | 'PERFORMANCE' | 'PRICING' | 'ONBOARDING' | 'OTHER'
     });
   }, [filters, onFiltersChange]);
 
@@ -98,6 +107,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFil
     switch (sentiment) {
       case 'POSITIVE': return 'Positive';
       case 'NEGATIVE': return 'Negative';
+      case 'NEUTRAL': return 'Neutral';
       default: return sentiment;
     }
   };
@@ -106,6 +116,10 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFil
     switch (quest) {
       case 'BUG': return 'Bug Reports';
       case 'FEATURE_REQUEST': return 'Feature Requests';
+      case 'UI': return 'UI';
+      case 'PERFORMANCE': return 'Performance';
+      case 'PRICING': return 'Pricing';
+      case 'ONBOARDING': return 'Onboarding';
       case 'OTHER': return 'Other';
       default: return quest;
     }
@@ -148,6 +162,45 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFil
             onChange={handleSearchChange}
             placeholder="Search by content..."
           />
+        </Grid>
+
+        {/* Platform Filter */}
+        <Grid item xs={12} md={6} lg={12}>
+          <Box>
+            <Typography variant="body2" sx={{ mb: 0.5, color: 'text.secondary', fontSize: '0.75rem' }}>
+              App
+            </Typography>
+            <select
+              value={filters.appId || 'all'}
+              onChange={(e) => handleAppChange({ target: { value: e.target.value } } as SelectChangeEvent<string>)}
+              style={{
+                width: '100%',
+                padding: '8.5px 14px',
+                border: '1px solid rgba(0, 0, 0, 0.23)',
+                borderRadius: '4px',
+                fontSize: '14px',
+                fontFamily: 'inherit',
+                backgroundColor: 'white',
+                cursor: 'pointer',
+                outline: 'none',
+              }}
+              onFocus={(e) => {
+                e.target.style.borderColor = '#1976d2';
+                e.target.style.borderWidth = '2px';
+              }}
+              onBlur={(e) => {
+                e.target.style.borderColor = 'rgba(0, 0, 0, 0.23)';
+                e.target.style.borderWidth = '1px';
+              }}
+            >
+              <option value="all">All Apps</option>
+              {apps?.map((app) => (
+                <option key={app._id} value={app._id}>
+                  {app.appName} ({getPlatformLabel(app.store)})
+                </option>
+              ))}
+            </select>
+          </Box>
         </Grid>
 
         {/* Platform Filter */}
@@ -258,6 +311,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFil
               <option value="all">All Sentiment</option>
               <option value="POSITIVE">Positive</option>
               <option value="NEGATIVE">Negative</option>
+              <option value="NEUTRAL">Neutral</option>
             </select>
           </Box>
         </Grid>
@@ -294,6 +348,10 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFil
               <option value="all">All Types</option>
               <option value="BUG">Bug Reports</option>
               <option value="FEATURE_REQUEST">Feature Requests</option>
+              <option value="UI">UI</option>
+              <option value="PERFORMANCE">Performance</option>
+              <option value="PRICING">Pricing</option>
+              <option value="ONBOARDING">Onboarding</option>
               <option value="OTHER">Other</option>
             </select>
           </Box>
@@ -311,6 +369,13 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, onFil
               label={`Platform: ${getPlatformLabel(filters.platform)}`}
               size="small"
               onDelete={() => onFiltersChange({ ...filters, platform: undefined })}
+            />
+          )}
+          {filters.appId && (
+            <Chip
+              label={`App: ${apps?.find(a => a._id === filters.appId)?.appName || 'Unknown'}`}
+              size="small"
+              onDelete={() => onFiltersChange({ ...filters, appId: undefined })}
             />
           )}
           {filters.rating && (

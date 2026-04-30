@@ -35,10 +35,12 @@ jest.mock('@/lib/models/server/quest', () => ({
   __esModule: true,
   default: jest.fn(),
   QuestType: {
-    BUG_FIX: 'BUG_FIX',
+    BUG: 'BUG',
     FEATURE_REQUEST: 'FEATURE_REQUEST',
-    IMPROVEMENT: 'IMPROVEMENT',
-    RESEARCH: 'RESEARCH',
+    UI: 'UI',
+    PERFORMANCE: 'PERFORMANCE',
+    PRICING: 'PRICING',
+    ONBOARDING: 'ONBOARDING',
     OTHER: 'OTHER',
   },
   QuestPriority: {
@@ -95,7 +97,7 @@ describe('/api/quests', () => {
     user: 'user123',
     title: 'Fix login bug',
     details: 'Users cannot log in with Google',
-    type: QuestType.BUG_FIX,
+    type: QuestType.BUG,
     priority: QuestPriority.HIGH,
     state: QuestState.OPEN,
     createdAt: new Date('2023-01-01'),
@@ -105,7 +107,7 @@ describe('/api/quests', () => {
       user: 'user123',
       title: 'Fix login bug',
       details: 'Users cannot log in with Google',
-      type: QuestType.BUG_FIX,
+      type: QuestType.BUG,
       priority: QuestPriority.HIGH,
       state: QuestState.OPEN,
       createdAt: new Date('2023-01-01'),
@@ -138,7 +140,7 @@ describe('/api/quests', () => {
           user: 'user123',
           title: 'Fix login bug',
           details: 'Users cannot log in with Google',
-          type: QuestType.BUG_FIX,
+          type: QuestType.BUG,
           priority: QuestPriority.HIGH,
           state: QuestState.OPEN,
           createdAt: new Date('2023-01-01'),
@@ -203,7 +205,7 @@ describe('/api/quests', () => {
 
       expect((mockQuestModel as any).aggregate).toHaveBeenCalledWith(
         expect.arrayContaining([
-          expect.objectContaining({ $match: { user: 'user123', type: 'BUG_FIX' } }),
+          expect.objectContaining({ $match: { user: 'user123', type: 'BUG' } }),
         ])
       );
     });
@@ -305,7 +307,7 @@ describe('/api/quests', () => {
     const validQuestData = {
       title: 'Fix login bug',
       details: 'Users cannot log in with Google',
-      type: QuestType.BUG_FIX,
+      type: QuestType.BUG,
       priority: QuestPriority.HIGH,
     };
 
@@ -320,7 +322,7 @@ describe('/api/quests', () => {
         user: 'user123',
         title: 'Fix login bug',
         details: 'Users cannot log in with Google',
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH,
         state: QuestState.OPEN,
         createdAt: new Date('2023-01-01'),
@@ -339,7 +341,7 @@ describe('/api/quests', () => {
 
       expect(response.status).toBe(201);
       expect(data.title).toBe('Fix login bug');
-      expect(data.type).toBe(QuestType.BUG_FIX);
+      expect(data.type).toBe(QuestType.BUG);
       expect(data.priority).toBe(QuestPriority.HIGH);
       expect(data.state).toBe(QuestState.OPEN);
     });
@@ -586,7 +588,7 @@ describe('/api/quests', () => {
         user: 'user123',
         title: 'Updated title',
         details: 'Users cannot log in with Google',
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH,
         state: QuestState.IN_PROGRESS,
         createdAt: new Date('2023-01-01'),

@@ -253,7 +253,7 @@ describe('CreateQuestButton', () => {
     const button = screen.getByRole('button', { name: /create quest/i });
     fireEvent.click(button);
     
-    expect(screen.getByTestId('initial-type')).toHaveTextContent('IMPROVEMENT');
+    expect(screen.getByTestId('initial-type')).toHaveTextContent('OTHER');
     expect(screen.getByTestId('initial-priority')).toHaveTextContent('MEDIUM');
   });
 

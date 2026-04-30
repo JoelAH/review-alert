@@ -30,16 +30,18 @@ jest.mock('mongoose', () => {
 describe('Quest Model', () => {
   describe('QuestType enum', () => {
     it('should have all required quest types', () => {
-      expect(QuestType.BUG_FIX).toBe('BUG_FIX');
+      expect(QuestType.BUG).toBe('BUG');
       expect(QuestType.FEATURE_REQUEST).toBe('FEATURE_REQUEST');
-      expect(QuestType.IMPROVEMENT).toBe('IMPROVEMENT');
-      expect(QuestType.RESEARCH).toBe('RESEARCH');
+      expect(QuestType.UI).toBe('UI');
+      expect(QuestType.PERFORMANCE).toBe('PERFORMANCE');
+      expect(QuestType.PRICING).toBe('PRICING');
+      expect(QuestType.ONBOARDING).toBe('ONBOARDING');
       expect(QuestType.OTHER).toBe('OTHER');
     });
 
-    it('should have exactly 5 quest types', () => {
+    it('should have exactly 7 quest types', () => {
       const questTypes = Object.values(QuestType);
-      expect(questTypes).toHaveLength(5);
+      expect(questTypes).toHaveLength(7);
     });
   });
 
@@ -81,7 +83,7 @@ describe('Quest Model', () => {
         reviewId: questData.reviewId ? { toString: () => mockReviewObjectId } : undefined,
         title: 'Test Quest',
         details: 'Test quest details',
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH,
         state: QuestState.OPEN,
         createdAt: new Date('2024-01-01'),
@@ -98,7 +100,7 @@ describe('Quest Model', () => {
       expect(formatted.user).toBe(mockUserObjectId);
       expect(formatted.title).toBe('Test Quest');
       expect(formatted.details).toBe('Test quest details');
-      expect(formatted.type).toBe(QuestType.BUG_FIX);
+      expect(formatted.type).toBe(QuestType.BUG);
       expect(formatted.priority).toBe(QuestPriority.HIGH);
       expect(formatted.state).toBe(QuestState.OPEN);
     });
@@ -168,7 +170,7 @@ describe('Quest Model', () => {
         _id: '507f1f77bcf86cd799439011',
         user: '507f1f77bcf86cd799439012',
         title: 'Test Quest',
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH,
         state: QuestState.OPEN
       };
@@ -186,7 +188,7 @@ describe('Quest Model', () => {
         _id: '507f1f77bcf86cd799439011',
         user: '507f1f77bcf86cd799439012',
         title: 'Test Quest',
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH,
         state: QuestState.OPEN,
         details: undefined,
@@ -203,7 +205,7 @@ describe('Quest Model', () => {
 
     it('should validate enum values', () => {
       // Test that enum values are properly defined
-      expect(Object.values(QuestType)).toContain(QuestType.BUG_FIX);
+      expect(Object.values(QuestType)).toContain(QuestType.BUG);
       expect(Object.values(QuestPriority)).toContain(QuestPriority.HIGH);
       expect(Object.values(QuestState)).toContain(QuestState.OPEN);
     });

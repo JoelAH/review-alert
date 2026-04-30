@@ -38,7 +38,7 @@ describe('Gamification Notifications Integration', () => {
         quest: {
           _id: 'quest123',
           title: 'Test Quest',
-          type: 'BUG_FIX',
+          type: 'BUG',
           priority: 'HIGH',
           state: 'OPEN',
         },
@@ -52,7 +52,7 @@ describe('Gamification Notifications Integration', () => {
 
       const questData = {
         title: 'Test Quest',
-        type: 'BUG_FIX' as const,
+        type: 'BUG' as const,
         priority: 'HIGH' as const,
       };
 
@@ -86,7 +86,7 @@ describe('Gamification Notifications Integration', () => {
         quest: {
           _id: 'quest123',
           title: 'Test Quest',
-          type: 'BUG_FIX',
+          type: 'BUG',
           priority: 'HIGH',
           state: 'OPEN',
         },
@@ -100,7 +100,7 @@ describe('Gamification Notifications Integration', () => {
 
       const questData = {
         title: 'Test Quest',
-        type: 'BUG_FIX' as const,
+        type: 'BUG' as const,
         priority: 'HIGH' as const,
       };
 
@@ -117,7 +117,7 @@ describe('Gamification Notifications Integration', () => {
         quest: {
           _id: 'quest123',
           title: 'Test Quest',
-          type: 'BUG_FIX',
+          type: 'BUG',
           priority: 'HIGH',
           state: 'OPEN',
         },
@@ -131,7 +131,7 @@ describe('Gamification Notifications Integration', () => {
 
       const questData = {
         title: 'Test Quest',
-        type: 'BUG_FIX' as const,
+        type: 'BUG' as const,
         priority: 'HIGH' as const,
       };
 
@@ -154,7 +154,7 @@ describe('Gamification Notifications Integration', () => {
         quest: {
           _id: 'quest123',
           title: 'Test Quest',
-          type: 'BUG_FIX',
+          type: 'BUG',
           priority: 'HIGH',
           state: 'DONE',
         },
@@ -190,7 +190,7 @@ describe('Gamification Notifications Integration', () => {
         quest: {
           _id: 'quest123',
           title: 'Test Quest',
-          type: 'BUG_FIX',
+          type: 'BUG',
           priority: 'HIGH',
           state: 'IN_PROGRESS',
         },
@@ -269,7 +269,7 @@ describe('Gamification Notifications Integration', () => {
 
       const questData = {
         title: 'Test Quest',
-        type: 'BUG_FIX' as const,
+        type: 'BUG' as const,
         priority: 'HIGH' as const,
       };
 
@@ -282,7 +282,7 @@ describe('Gamification Notifications Integration', () => {
         quest: {
           _id: 'quest123',
           title: 'Test Quest',
-          type: 'BUG_FIX',
+          type: 'BUG',
           priority: 'HIGH',
           state: 'OPEN',
         },
@@ -296,7 +296,7 @@ describe('Gamification Notifications Integration', () => {
 
       const questData = {
         title: 'Test Quest',
-        type: 'BUG_FIX' as const,
+        type: 'BUG' as const,
         priority: 'HIGH' as const,
       };
 

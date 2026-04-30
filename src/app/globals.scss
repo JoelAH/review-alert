@@ -291,12 +291,9 @@ select:focus-visible {
 }
 
 /* Performance optimizations */
-* {
-  /* Enable hardware acceleration for transforms */
-  transform: translateZ(0);
-  backface-visibility: hidden;
-  perspective: 1000px;
-}
+/* Note: Avoid applying transform/perspective to all elements (*) as it creates
+   new containing blocks that break position:fixed for modals and dialogs.
+   Apply GPU acceleration selectively where animations actually need it. */
 
 /* Optimize font loading */
 @font-face {

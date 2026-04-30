@@ -23,7 +23,7 @@ const mockQuest: Quest = {
     reviewId: 'review-789',
     title: 'Fix login bug',
     details: 'Users are unable to login with Google OAuth',
-    type: QuestType.BUG_FIX,
+    type: QuestType.BUG,
     priority: QuestPriority.HIGH,
     state: QuestState.OPEN,
     createdAt: new Date('2024-01-15T10:30:00Z'),
@@ -168,30 +168,30 @@ describe('QuestCard', () => {
             expect(screen.getByText('Feature Request')).toBeInTheDocument();
         });
 
-        it('displays improvement type correctly', () => {
-            const improvementQuest = { ...mockQuest, type: QuestType.IMPROVEMENT };
+        it('displays UI type correctly', () => {
+            const uiQuest = { ...mockQuest, type: QuestType.UI };
             renderWithTheme(
                 <QuestCard 
-                    quest={improvementQuest} 
+                    quest={uiQuest} 
                     onStateChange={mockOnStateChange} 
                     onEdit={mockOnEdit} 
                 />
             );
 
-            expect(screen.getByText('Improvement')).toBeInTheDocument();
+            expect(screen.getByText('UI')).toBeInTheDocument();
         });
 
-        it('displays research type correctly', () => {
-            const researchQuest = { ...mockQuest, type: QuestType.RESEARCH };
+        it('displays performance type correctly', () => {
+            const performanceQuest = { ...mockQuest, type: QuestType.PERFORMANCE };
             renderWithTheme(
                 <QuestCard 
-                    quest={researchQuest} 
+                    quest={performanceQuest} 
                     onStateChange={mockOnStateChange} 
                     onEdit={mockOnEdit} 
                 />
             );
 
-            expect(screen.getByText('Research')).toBeInTheDocument();
+            expect(screen.getByText('Performance')).toBeInTheDocument();
         });
 
         it('displays other type correctly', () => {

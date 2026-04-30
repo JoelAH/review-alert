@@ -85,22 +85,23 @@ export async function GET(request: NextRequest) {
     const xpForNextLevel = XPService.getXPForNextLevel(gamificationData.xp);
     const levelThresholds = XPService.getLevelThresholds();
     
-    // Format response
+    // Format response - strip Mongoose _id fields and convert dates to plain serializable values
     const response = {
       gamificationData: {
         ...gamificationData,
         // Convert dates to ISO strings for JSON serialization
         streaks: {
-          ...gamificationData.streaks,
-          lastLoginDate: gamificationData.streaks.lastLoginDate?.toISOString(),
+          currentLoginStreak: gamificationData.streaks.currentLoginStreak,
+          longestLoginStreak: gamificationData.streaks.longestLoginStreak,
+          lastLoginDate: gamificationData.streaks.lastLoginDate?.toISOString() ?? null,
         },
-        badges: gamificationData.badges.map(badge => ({
+        badges: gamificationData.badges.map(({ _id, ...badge }: any) => ({
           ...badge,
-          earnedAt: badge.earnedAt.toISOString(),
+          earnedAt: badge.earnedAt instanceof Date ? badge.earnedAt.toISOString() : badge.earnedAt,
         })),
-        xpHistory: gamificationData.xpHistory.map(transaction => ({
+        xpHistory: gamificationData.xpHistory.map(({ _id, ...transaction }: any) => ({
           ...transaction,
-          timestamp: transaction.timestamp.toISOString(),
+          timestamp: transaction.timestamp instanceof Date ? transaction.timestamp.toISOString() : transaction.timestamp,
         })),
       },
       badgeProgress,

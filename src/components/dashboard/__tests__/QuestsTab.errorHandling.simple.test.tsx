@@ -56,7 +56,7 @@ describe('QuestsTab Error Handling - Simple Tests', () => {
         overview: {
           stateBreakdown: { open: 0, inProgress: 0, done: 0 },
           priorityBreakdown: { high: 0, medium: 0, low: 0 },
-          typeBreakdown: { bugFix: 0, featureRequest: 0, improvement: 0, research: 0, other: 0 }
+          typeBreakdown: { bug: 0, featureRequest: 0, ui: 0, performance: 0, pricing: 0, onboarding: 0, other: 0 }
         }
       });
 
@@ -108,7 +108,7 @@ describe('QuestsTab Error Handling - Simple Tests', () => {
         _id: 'quest-1',
         title: 'Test Quest',
         details: 'Test details',
-        type: 'BUG_FIX',
+        type: 'BUG',
         priority: 'HIGH',
         state: 'OPEN',
         createdAt: new Date(),
@@ -122,7 +122,7 @@ describe('QuestsTab Error Handling - Simple Tests', () => {
         overview: {
           stateBreakdown: { open: 1, inProgress: 0, done: 0 },
           priorityBreakdown: { high: 1, medium: 0, low: 0 },
-          typeBreakdown: { bugFix: 1, featureRequest: 0, improvement: 0, research: 0, other: 0 }
+          typeBreakdown: { bug: 1, featureRequest: 0, ui: 0, performance: 0, pricing: 0, onboarding: 0, other: 0 }
         }
       });
 

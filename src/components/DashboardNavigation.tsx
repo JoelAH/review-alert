@@ -85,7 +85,7 @@ export default function DashboardNavigation() {
         {/* Navigation Actions */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {/* Dashboard Link */}
-          {pathname !== '/dashboard' && (
+          {!pathname.startsWith('/dashboard') && (
             <Button
               variant="outlined"
               color="primary"

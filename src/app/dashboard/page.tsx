@@ -1,24 +1,5 @@
-import NewDashboard from "@/components/NewDashboard";
-import dbConnect from "@/lib/db/db";
-import { getUser } from "@/lib/db/user";
-import { formatUser, User } from "@/lib/models/server/user";
-import { checkAuth } from "@/lib/services/middleware";
-import DashboardNavigation from "@/components/DashboardNavigation";
+import { redirect } from 'next/navigation';
 
-export default async function Dashboard() {
-    const userClaims = await checkAuth();
-    await dbConnect();
-
-    let user: User | null = null;
-    const res = await getUser(userClaims?.uid || '');
-    if (res) {
-        user = formatUser(res);
-    }
-
-    return (
-        <>
-            <DashboardNavigation />
-            <NewDashboard user={user}/>
-        </>
-    )
+export default function DashboardPage() {
+    redirect('/dashboard/feed');
 }

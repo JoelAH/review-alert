@@ -12,7 +12,7 @@ const mockQuest: Quest = {
   reviewId: 'review1',
   title: 'Fix login bug',
   details: 'Users cannot login with Google OAuth',
-  type: QuestType.BUG_FIX,
+  type: QuestType.BUG,
   priority: QuestPriority.HIGH,
   state: QuestState.OPEN,
   createdAt: '2024-01-01T00:00:00.000Z',
@@ -35,10 +35,12 @@ const mockResponse = {
       low: 2,
     },
     typeBreakdown: {
-      bugFix: 3,
+      bug: 3,
       featureRequest: 4,
-      improvement: 2,
-      research: 1,
+      ui: 2,
+      performance: 1,
+      pricing: 0,
+      onboarding: 0,
       other: 0,
     },
   },
@@ -76,7 +78,7 @@ describe('QuestService', () => {
         page: 2,
         limit: 10,
         filters: {
-          type: QuestType.BUG_FIX,
+          type: QuestType.BUG,
           priority: QuestPriority.HIGH,
           state: QuestState.OPEN,
           search: 'login',
@@ -86,7 +88,7 @@ describe('QuestService', () => {
       await QuestService.fetchQuests(options);
 
       expect(mockFetch).toHaveBeenCalledWith(
-        '/api/quests?page=2&limit=10&type=BUG_FIX&priority=HIGH&state=OPEN&search=login',
+        '/api/quests?page=2&limit=10&type=BUG&priority=HIGH&state=OPEN&search=login',
         expect.objectContaining({
           method: 'GET',
           headers: {
@@ -362,14 +364,14 @@ describe('QuestService', () => {
   describe('buildCacheKey', () => {
     it('should build cache key with page and filters', () => {
       const filters = {
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH,
         state: QuestState.OPEN,
       };
 
       const key = QuestService.buildCacheKey(2, filters);
 
-      expect(key).toBe('quests:2:priority:HIGH|state:OPEN|type:BUG_FIX');
+      expect(key).toBe('quests:2:priority:HIGH|state:OPEN|type:BUG');
     });
 
     it('should build cache key with empty filters', () => {
@@ -379,8 +381,8 @@ describe('QuestService', () => {
     });
 
     it('should sort filter keys consistently', () => {
-      const filters1 = { priority: QuestPriority.HIGH, type: QuestType.BUG_FIX };
-      const filters2 = { type: QuestType.BUG_FIX, priority: QuestPriority.HIGH };
+      const filters1 = { priority: QuestPriority.HIGH, type: QuestType.BUG };
+      const filters2 = { type: QuestType.BUG, priority: QuestPriority.HIGH };
 
       const key1 = QuestService.buildCacheKey(1, filters1);
       const key2 = QuestService.buildCacheKey(1, filters2);
@@ -420,7 +422,7 @@ describe('QuestService', () => {
     });
 
     it('should use different cache keys for different filters', async () => {
-      const filters1 = { type: QuestType.BUG_FIX };
+      const filters1 = { type: QuestType.BUG };
       const filters2 = { type: QuestType.FEATURE_REQUEST };
 
       await QuestService.fetchQuestsWithCache({ filters: filters1 });

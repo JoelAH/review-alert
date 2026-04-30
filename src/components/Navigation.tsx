@@ -143,7 +143,7 @@ export default function Navigation({
           ) : (
             <>
               {/* Dashboard Link (if not already on dashboard) */}
-              {currentPath !== '/dashboard' && (
+              {!currentPath.startsWith('/dashboard') && (
                 <Button
                   variant="outlined"
                   color="primary"

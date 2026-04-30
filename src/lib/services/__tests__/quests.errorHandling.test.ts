@@ -112,7 +112,7 @@ describe('QuestService Error Handling', () => {
           overview: {
             stateBreakdown: { open: 0, inProgress: 0, done: 0 },
             priorityBreakdown: { high: 0, medium: 0, low: 0 },
-            typeBreakdown: { bugFix: 0, featureRequest: 0, improvement: 0, research: 0, other: 0 }
+            typeBreakdown: { bug: 0, featureRequest: 0, ui: 0, performance: 0, pricing: 0, onboarding: 0, other: 0 }
           }
         }), { status: 200 }));
 
@@ -139,7 +139,7 @@ describe('QuestService Error Handling', () => {
           overview: {
             stateBreakdown: { open: 0, inProgress: 0, done: 0 },
             priorityBreakdown: { high: 0, medium: 0, low: 0 },
-            typeBreakdown: { bugFix: 0, featureRequest: 0, improvement: 0, research: 0, other: 0 }
+            typeBreakdown: { bug: 0, featureRequest: 0, ui: 0, performance: 0, pricing: 0, onboarding: 0, other: 0 }
           }
         }), { status: 200 }));
 
@@ -243,7 +243,7 @@ describe('QuestService Error Handling', () => {
       _id: 'quest-1',
       title: 'Test Quest',
       details: 'Test details',
-      type: QuestType.BUG_FIX,
+      type: QuestType.BUG,
       priority: QuestPriority.HIGH,
       state: QuestState.OPEN,
       createdAt: new Date(),
@@ -255,7 +255,7 @@ describe('QuestService Error Handling', () => {
 
       await expect(QuestService.createQuest({
         title: 'Test Quest',
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH,
       })).rejects.toThrow('Validation failed');
     });
@@ -281,7 +281,7 @@ describe('QuestService Error Handling', () => {
         overview: {
           stateBreakdown: { open: 1, inProgress: 0, done: 0 },
           priorityBreakdown: { high: 1, medium: 0, low: 0 },
-          typeBreakdown: { bugFix: 1, featureRequest: 0, improvement: 0, research: 0, other: 0 }
+          typeBreakdown: { bug: 1, featureRequest: 0, ui: 0, performance: 0, pricing: 0, onboarding: 0, other: 0 }
         }
       });
 
@@ -290,7 +290,7 @@ describe('QuestService Error Handling', () => {
 
       await QuestService.createQuest({
         title: 'Test Quest',
-        type: QuestType.BUG_FIX,
+        type: QuestType.BUG,
         priority: QuestPriority.HIGH,
       });
 

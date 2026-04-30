@@ -19,12 +19,20 @@ export interface CreateQuestButtonProps {
 const mapReviewQuestToQuestType = (reviewQuest?: ReviewQuest): QuestType => {
   switch (reviewQuest) {
     case ReviewQuest.BUG:
-      return QuestType.BUG_FIX;
+      return QuestType.BUG;
     case ReviewQuest.FEATURE_REQUEST:
       return QuestType.FEATURE_REQUEST;
+    case ReviewQuest.UI:
+      return QuestType.UI;
+    case ReviewQuest.PERFORMANCE:
+      return QuestType.PERFORMANCE;
+    case ReviewQuest.PRICING:
+      return QuestType.PRICING;
+    case ReviewQuest.ONBOARDING:
+      return QuestType.ONBOARDING;
     case ReviewQuest.OTHER:
     default:
-      return QuestType.IMPROVEMENT;
+      return QuestType.OTHER;
   }
 };
 

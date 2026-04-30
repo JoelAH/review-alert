@@ -64,9 +64,9 @@ const mockReviews = [
 ];
 
 const mockOverview = {
-  sentimentBreakdown: { positive: 2, negative: 1 },
+  sentimentBreakdown: { positive: 2, negative: 1, neutral: 0 },
   platformBreakdown: { GooglePlay: 1, AppleStore: 1, ChromeExt: 1 },
-  questBreakdown: { bug: 1, featureRequest: 1, other: 1 },
+  questBreakdown: { bug: 1, featureRequest: 1, ui: 0, performance: 0, pricing: 0, onboarding: 0, other: 1 },
 };
 
 const theme = createTheme();

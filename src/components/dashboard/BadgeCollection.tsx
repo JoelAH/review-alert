@@ -65,7 +65,7 @@ const getCategoryColor = (category: BadgeCategory, theme: any) => {
         case BadgeCategory.STREAK:
             return theme.palette.error.main;
         case BadgeCategory.COLLECTION:
-            return theme.palette.info.main;
+            return theme.palette.success.main;
         default:
             return theme.palette.primary.main;
     }

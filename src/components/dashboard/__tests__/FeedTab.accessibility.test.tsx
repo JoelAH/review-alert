@@ -146,9 +146,9 @@ const mockReviews: Review[] = [
 ];
 
 const mockOverview = {
-  sentimentBreakdown: { positive: 1, negative: 1 },
+  sentimentBreakdown: { positive: 1, negative: 1, neutral: 0 },
   platformBreakdown: { GooglePlay: 1, AppleStore: 1, ChromeExt: 0 },
-  questBreakdown: { bug: 1, featureRequest: 1, other: 0 },
+  questBreakdown: { bug: 1, featureRequest: 1, ui: 0, performance: 0, pricing: 0, onboarding: 0, other: 0 },
 };
 
 describe('FeedTab Accessibility', () => {

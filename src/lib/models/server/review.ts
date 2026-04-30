@@ -6,12 +6,17 @@ const Schema = mongoose.Schema;
 // Enums for review properties
 export enum ReviewSentiment {
   POSITIVE = "POSITIVE",
-  NEGATIVE = "NEGATIVE"
+  NEGATIVE = "NEGATIVE",
+  NEUTRAL = "NEUTRAL"
 }
 
 export enum ReviewQuest {
   BUG = "BUG",
   FEATURE_REQUEST = "FEATURE_REQUEST",
+  UI = "UI",
+  PERFORMANCE = "PERFORMANCE",
+  PRICING = "PRICING",
+  ONBOARDING = "ONBOARDING",
   OTHER = "OTHER"
 }
 

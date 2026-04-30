@@ -27,6 +27,10 @@ import {
   HelpOutline as QuestionIcon,
   Circle as CircleIcon,
   Delete as DeleteIcon,
+  DesignServices as UIIcon,
+  Speed as PerformanceIcon,
+  AttachMoney as PricingIcon,
+  School as OnboardingIcon,
 } from '@mui/icons-material';
 import { ReviewSentiment, ReviewQuest, ReviewPriority } from '@/lib/models/client/review';
 import { ReviewCardProps } from './types';
@@ -103,12 +107,31 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
             <LightbulbIcon sx={{ color: theme.palette.warning.main, fontSize: isMobile ? 16 : 18 }} />
           </Tooltip>
         );
-      case ReviewQuest.OTHER:
+      case ReviewQuest.UI:
         return (
-          <Tooltip title="Other Feedback" arrow>
-            <QuestionIcon sx={{ color: theme.palette.info.main, fontSize: isMobile ? 16 : 18 }} />
+          <Tooltip title="UI Feedback" arrow>
+            <UIIcon sx={{ color: '#9C27B0', fontSize: isMobile ? 16 : 18 }} />
           </Tooltip>
         );
+      case ReviewQuest.PERFORMANCE:
+        return (
+          <Tooltip title="Performance" arrow>
+            <PerformanceIcon sx={{ color: '#2196F3', fontSize: isMobile ? 16 : 18 }} />
+          </Tooltip>
+        );
+      case ReviewQuest.PRICING:
+        return (
+          <Tooltip title="Pricing" arrow>
+            <PricingIcon sx={{ color: '#4CAF50', fontSize: isMobile ? 16 : 18 }} />
+          </Tooltip>
+        );
+      case ReviewQuest.ONBOARDING:
+        return (
+          <Tooltip title="Onboarding" arrow>
+            <OnboardingIcon sx={{ color: '#00BCD4', fontSize: isMobile ? 16 : 18 }} />
+          </Tooltip>
+        );
+      case ReviewQuest.OTHER:
       default:
         return (
           <Tooltip title="Other Feedback" arrow>
@@ -168,6 +191,8 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
         return theme.palette.success.main;
       case ReviewSentiment.NEGATIVE:
         return theme.palette.error.main;
+      case ReviewSentiment.NEUTRAL:
+        return theme.palette.grey[500];
       default:
         return theme.palette.grey[300];
     }
@@ -180,8 +205,10 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
         return 'Positive feedback';
       case ReviewSentiment.NEGATIVE:
         return 'Negative feedback';
-      default:
+      case ReviewSentiment.NEUTRAL:
         return 'Neutral feedback';
+      default:
+        return 'Unclassified feedback';
     }
   };
 
@@ -196,6 +223,7 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
   };
 
   return (
+    <>
     <Tooltip title={getSentimentTooltip()} arrow placement="left">
       <Card
         sx={{
@@ -352,32 +380,34 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
           </Box>
         </CardContent>
 
-        {/* Delete Confirmation Dialog */}
-        <Dialog
-          open={deleteDialogOpen}
-          onClose={handleDeleteCancel}
-          aria-labelledby="delete-dialog-title"
-          aria-describedby="delete-dialog-description"
-        >
-          <DialogTitle id="delete-dialog-title">
-            Delete Review
-          </DialogTitle>
-          <DialogContent>
-            <DialogContentText id="delete-dialog-description">
-              Are you sure you want to delete this review from {decodeHtmlEntities(review.name)}? This action cannot be undone.
-            </DialogContentText>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={handleDeleteCancel} color="primary">
-              Cancel
-            </Button>
-            <Button onClick={handleDeleteConfirm} color="error" variant="contained">
-              Delete
-            </Button>
-          </DialogActions>
-        </Dialog>
       </Card>
     </Tooltip>
+
+    {/* Delete Confirmation Dialog - rendered outside Card/Tooltip to avoid positioning issues from CSS transforms */}
+    <Dialog
+      open={deleteDialogOpen}
+      onClose={handleDeleteCancel}
+      aria-labelledby="delete-dialog-title"
+      aria-describedby="delete-dialog-description"
+    >
+      <DialogTitle id="delete-dialog-title">
+        Delete Review
+      </DialogTitle>
+      <DialogContent>
+        <DialogContentText id="delete-dialog-description">
+          Are you sure you want to delete this review from {decodeHtmlEntities(review.name)}? This action cannot be undone.
+        </DialogContentText>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={handleDeleteCancel} color="primary">
+          Cancel
+        </Button>
+        <Button onClick={handleDeleteConfirm} color="error" variant="contained">
+          Delete
+        </Button>
+      </DialogActions>
+    </Dialog>
+    </>
   );
 });
 
