@@ -1,0 +1,56 @@
+import DashboardNavigation from "@/components/DashboardNavigation";
+import DashboardTabs from "@/components/dashboard/DashboardTabs";
+import DashboardUserProvider from "@/components/dashboard/DashboardUserProvider";
+import dbConnect from "@/lib/db/db";
+import { getUser } from "@/lib/db/user";
+import { formatUser } from "@/lib/models/server/user";
+import { checkAuth } from "@/lib/services/middleware";
+import { Container, Box, Typography } from "@mui/material";
+
+export default async function DashboardLayout({
+    children,
+}: {
+    children: React.ReactNode;
+}) {
+    const userClaims = await checkAuth();
+    await dbConnect();
+
+    let user = null;
+    const res = await getUser(userClaims?.uid || '');
+    if (res) {
+        user = formatUser(res);
+    }
+
+    return (
+        <>
+            <DashboardNavigation />
+            <Container maxWidth="lg" sx={{ py: 2 }}>
+                <Box sx={{ mb: 3 }}>
+                    <Typography
+                        variant="h4"
+                        component="h1"
+                        gutterBottom
+                        sx={{ fontWeight: 600 }}
+                    >
+                        Dashboard
+                    </Typography>
+                    <Typography
+                        variant="body1"
+                        color="text.secondary"
+                        sx={{ mb: 2 }}
+                    >
+                        Monitor your app reviews and stay on top of user feedback
+                    </Typography>
+                </Box>
+
+                <DashboardTabs user={user} />
+
+                <DashboardUserProvider user={user}>
+                    <Box sx={{ py: 3 }}>
+                        {children}
+                    </Box>
+                </DashboardUserProvider>
+            </Container>
+        </>
+    );
+}
