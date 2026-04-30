@@ -88,8 +88,44 @@ export const formatUser = (savedObject: any): User => {
     formattedUser.apps = apps;
   }
 
-  // Format gamification data - ensure it exists with defaults
-  if (!formattedUser.gamification) {
+  // Format gamification data - convert Mongoose types to plain serializable values
+  if (formattedUser.gamification) {
+    const g = formattedUser.gamification as any;
+    formattedUser.gamification = {
+      xp: g.xp ?? 0,
+      level: g.level ?? 1,
+      badges: (g.badges ?? []).map((b: any) => ({
+        id: b.id,
+        name: b.name,
+        description: b.description,
+        iconUrl: b.iconUrl ?? undefined,
+        earnedAt: b.earnedAt instanceof Date ? b.earnedAt.toISOString() : String(b.earnedAt),
+        category: b.category,
+      })),
+      streaks: {
+        currentLoginStreak: g.streaks?.currentLoginStreak ?? 0,
+        longestLoginStreak: g.streaks?.longestLoginStreak ?? 0,
+        lastLoginDate: g.streaks?.lastLoginDate
+          ? (g.streaks.lastLoginDate instanceof Date
+              ? g.streaks.lastLoginDate.toISOString()
+              : String(g.streaks.lastLoginDate))
+          : undefined,
+      },
+      activityCounts: {
+        questsCreated: g.activityCounts?.questsCreated ?? 0,
+        questsCompleted: g.activityCounts?.questsCompleted ?? 0,
+        questsInProgress: g.activityCounts?.questsInProgress ?? 0,
+        appsAdded: g.activityCounts?.appsAdded ?? 0,
+        reviewInteractions: g.activityCounts?.reviewInteractions ?? 0,
+      },
+      xpHistory: (g.xpHistory ?? []).map((t: any) => ({
+        amount: t.amount,
+        action: t.action,
+        timestamp: t.timestamp instanceof Date ? t.timestamp.toISOString() : String(t.timestamp),
+        metadata: t.metadata ? JSON.parse(JSON.stringify(t.metadata)) : undefined,
+      })),
+    } as any;
+  } else {
     formattedUser.gamification = {
       xp: 0,
       level: 1,
