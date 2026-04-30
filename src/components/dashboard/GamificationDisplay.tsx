@@ -61,7 +61,7 @@ interface GamificationApiResponse {
 // Loading skeleton component
 function GamificationSkeleton() {
     const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+    const isMobile = useMediaQuery(theme.breakpoints.down('md'), { noSsr: true });
 
     return (
         <Box>
@@ -195,7 +195,7 @@ export default function GamificationDisplay({
     onBadgeEarned
 }: GamificationDisplayProps) {
     const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+    const isMobile = useMediaQuery(theme.breakpoints.down('md'), { noSsr: true });
     
     // Network status
     const { isOnline } = useNetworkStatus();

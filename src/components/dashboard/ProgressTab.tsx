@@ -18,7 +18,7 @@ export interface ProgressTabProps {
 
 export default function ProgressTab({ user }: ProgressTabProps) {
     const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+    const isMobile = useMediaQuery(theme.breakpoints.down('md'), { noSsr: true });
 
     if (!user) {
         return (
