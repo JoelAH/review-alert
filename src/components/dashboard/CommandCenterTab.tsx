@@ -38,7 +38,7 @@ import { LoadingButton } from '@mui/lab';
 import { onSaveEmail } from '@/actions/onSaveEmail';
 import { onSaveApp } from '@/actions/onSaveApp';
 import { onDeleteApp } from '@/actions/onDeleteApp';
-import { GamificationClientService } from '@/lib/services/gamificationClient';
+import { NotificationService } from '@/lib/services/notifications';
 import { XPApiService } from '@/lib/services/xpApi';
 import { XPAction } from '@/types/gamification';
 
@@ -160,7 +160,7 @@ export default function CommandCenterTab({ user }: { user: User | null }) {
             if (appState.isNewApp && appState.appData) {
                 XPApiService.awardXP(XPAction.APP_ADDED, appState.appData)
                     .then((xpResult) => {
-                        GamificationClientService.handleXPAwardResult(xpResult, XPAction.APP_ADDED);
+                        NotificationService.xpAwardResult(xpResult, XPAction.APP_ADDED);
                     })
                     .catch((error) => {
                         console.error('Failed to award XP for app addition:', error);

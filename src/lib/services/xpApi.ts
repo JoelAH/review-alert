@@ -7,7 +7,7 @@ import { XPAction, XPAwardResult } from '@/types/gamification';
  * This service can be safely imported by client components
  */
 export class XPApiService {
-  private static readonly API_BASE_URL = '/api/xp';
+  private static readonly API_BASE_URL = '/api/gamification';
 
   /**
    * Award XP to the current user via API call
@@ -20,7 +20,7 @@ export class XPApiService {
     metadata?: Record<string, any>
   ): Promise<XPAwardResult> {
     try {
-      const response = await fetch(`${this.API_BASE_URL}/award`, {
+      const response = await fetch(`${this.API_BASE_URL}/award-xp`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -37,7 +37,7 @@ export class XPApiService {
       }
 
       const result = await response.json();
-      return result.xpAwarded;
+      return result;
     } catch (error) {
       console.error('Error awarding XP via API:', error);
       throw error;

@@ -12,7 +12,13 @@ import {
   XPAwardResult 
 } from '@/types/gamification';
 import { BadgeService } from './badges';
-import { XPService } from './xp';
+import {
+  XP_VALUES,
+  calculateLevel,
+  calculateStreakBonus,
+  createDefaultGamificationData,
+  updateActivityCounts,
+} from '@/lib/gamification/constants';
 
 // Error types for better error handling
 export enum GamificationErrorType {
@@ -185,9 +191,9 @@ export class GamificationPersistenceService {
     this.validateGamificationData(currentData);
 
     // Calculate XP to award
-    let xpToAward = XPService.getXPValues()[action];
+    let xpToAward = XP_VALUES[action];
     if (action === XPAction.LOGIN_STREAK_BONUS && metadata?.streakDays) {
-      xpToAward = XPService.calculateStreakBonus(metadata.streakDays);
+      xpToAward = calculateStreakBonus(metadata.streakDays);
     }
 
     // Validate XP award
@@ -199,9 +205,9 @@ export class GamificationPersistenceService {
     }
 
     // Calculate new values
-    const currentLevel = XPService.calculateLevel(currentData.xp);
+    const currentLevel = calculateLevel(currentData.xp);
     const newTotalXP = currentData.xp + xpToAward;
-    const newLevel = XPService.calculateLevel(newTotalXP);
+    const newLevel = calculateLevel(newTotalXP);
     const levelUp = newLevel > currentLevel;
 
     // Create XP transaction record
@@ -221,7 +227,7 @@ export class GamificationPersistenceService {
     };
 
     // Update activity counts
-    this.updateActivityCounts(updatedData, action);
+    updateActivityCounts(updatedData, action);
 
     // Check for newly earned badges
     const newlyEarnedBadges = await BadgeService.checkAndAwardBadges(userId, updatedData);
@@ -275,31 +281,6 @@ export class GamificationPersistenceService {
   }
 
   /**
-   * Update activity counts based on action
-   * @param gamificationData - Gamification data to update
-   * @param action - The action performed
-   */
-  private static updateActivityCounts(gamificationData: GamificationData, action: XPAction): void {
-    switch (action) {
-      case XPAction.QUEST_CREATED:
-        gamificationData.activityCounts.questsCreated++;
-        break;
-      case XPAction.QUEST_IN_PROGRESS:
-        gamificationData.activityCounts.questsInProgress++;
-        break;
-      case XPAction.QUEST_COMPLETED:
-        gamificationData.activityCounts.questsCompleted++;
-        break;
-      case XPAction.APP_ADDED:
-        gamificationData.activityCounts.appsAdded++;
-        break;
-      case XPAction.REVIEW_INTERACTION:
-        gamificationData.activityCounts.reviewInteractions++;
-        break;
-    }
-  }
-
-  /**
    * Validate gamification data integrity
    * @param data - Gamification data to validate
    * @throws GamificationError if validation fails
@@ -314,7 +295,7 @@ export class GamificationPersistenceService {
     }
 
     // Validate level consistency
-    const expectedLevel = XPService.calculateLevel(data.xp);
+    const expectedLevel = calculateLevel(data.xp);
     if (data.level !== expectedLevel) {
       throw new GamificationError(
         `Level inconsistency: expected ${expectedLevel}, got ${data.level}`,
@@ -520,23 +501,7 @@ export class GamificationPersistenceService {
    * @returns GamificationData - Default data
    */
   private static initializeGamificationData(): GamificationData {
-    return {
-      xp: 0,
-      level: 1,
-      badges: [],
-      streaks: {
-        currentLoginStreak: 0,
-        longestLoginStreak: 0,
-      },
-      activityCounts: {
-        questsCreated: 0,
-        questsCompleted: 0,
-        questsInProgress: 0,
-        appsAdded: 0,
-        reviewInteractions: 0,
-      },
-      xpHistory: [],
-    };
+    return createDefaultGamificationData();
   }
 
   /**
@@ -598,7 +563,7 @@ export class GamificationPersistenceService {
   ): GamificationData {
     // Use higher XP value
     const resolvedXP = Math.max(localData.xp, remoteData.xp);
-    const resolvedLevel = XPService.calculateLevel(resolvedXP);
+    const resolvedLevel = calculateLevel(resolvedXP);
 
     // Merge badges (keep all unique badges)
     const allBadges = [...localData.badges, ...remoteData.badges];
