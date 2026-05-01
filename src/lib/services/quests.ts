@@ -151,11 +151,10 @@ export class QuestService {
 
       // Handle XP award result if present and valid
       if (result.xpAwarded && typeof result.xpAwarded === 'object' && result.xpAwarded.xpAwarded) {
-        // Import dynamically to avoid circular dependencies
-        const { GamificationClientService } = await import('./gamificationClient');
+        const { NotificationService } = await import('./notifications');
         const { XPAction } = await import('@/types/gamification');
 
-        GamificationClientService.handleXPAwardResult(result.xpAwarded, XPAction.QUEST_CREATED);
+        NotificationService.xpAwardResult(result.xpAwarded, XPAction.QUEST_CREATED);
       }
 
       // Clear cache after successful creation
@@ -192,8 +191,7 @@ export class QuestService {
 
       // Handle XP award result if present and valid (for state changes)
       if (result.xpAwarded && typeof result.xpAwarded === 'object' && result.xpAwarded.xpAwarded) {
-        // Import dynamically to avoid circular dependencies
-        const { GamificationClientService } = await import('./gamificationClient');
+        const { NotificationService } = await import('./notifications');
         const { XPAction } = await import('@/types/gamification');
 
         // Determine XP action based on state change
@@ -204,7 +202,7 @@ export class QuestService {
           xpAction = XPAction.QUEST_COMPLETED;
         }
 
-        GamificationClientService.handleXPAwardResult(result.xpAwarded, xpAction);
+        NotificationService.xpAwardResult(result.xpAwarded, xpAction);
       }
 
       // Clear cache after successful update

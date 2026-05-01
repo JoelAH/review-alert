@@ -4,7 +4,7 @@
  * Progress Indicators Service - Smart suggestions and progress tracking
  * Provides progress indicators for badges close to being earned and XP suggestions
  * 
- * NOTE: This is a client-side service that uses XPClientService for calculations.
+ * NOTE: This is a client-side service that uses shared gamification constants for calculations.
  * Badge functionality is temporarily disabled until BadgeClientService is implemented.
  */
 
@@ -14,7 +14,11 @@ import {
   XPAction,
   BadgeCategory
 } from '@/types/gamification';
-import { XPClientService } from './xpClient';
+import {
+  XP_VALUES,
+  LEVEL_THRESHOLDS,
+  getXPForNextLevel,
+} from '@/lib/gamification/constants';
 
 export interface ProgressSuggestion {
   id: string;
@@ -110,13 +114,13 @@ export class ProgressIndicatorsService {
    * Get level progress suggestions when user is close to leveling up
    */
   private static getLevelProgressSuggestions(gamificationData: GamificationData): ProgressSuggestion[] {
-    const xpForNextLevel = XPClientService.getXPForNextLevel(gamificationData.xp);
+    const xpForNextLevel = getXPForNextLevel(gamificationData.xp);
 
     if (xpForNextLevel === 0) return []; // Already at max level
 
     const currentLevel = gamificationData.level;
     const nextLevel = currentLevel + 1;
-    const levelThresholds = XPClientService.getLevelThresholds();
+    const levelThresholds = LEVEL_THRESHOLDS;
     const currentLevelXP = levelThresholds[currentLevel - 1] || 0;
     const nextLevelXP = levelThresholds[currentLevel] || 0;
     const totalXPForLevel = nextLevelXP - currentLevelXP;
@@ -127,7 +131,7 @@ export class ProgressIndicatorsService {
     // Only suggest if close to leveling up
     if (progressPercentage >= this.CLOSE_TO_COMPLETION_THRESHOLD) {
       const priority = progressPercentage >= this.VERY_CLOSE_THRESHOLD ? 'high' : 'medium';
-      const estimatedQuests = Math.ceil(xpForNextLevel / XPClientService.getXPValues()[XPAction.QUEST_COMPLETED]);
+      const estimatedQuests = Math.ceil(xpForNextLevel / XP_VALUES[XPAction.QUEST_COMPLETED]);
 
       return [{
         id: `level-${nextLevel}`,
@@ -211,7 +215,7 @@ export class ProgressIndicatorsService {
         target: gamificationData.activityCounts.questsInProgress,
         priority: 'medium',
         estimatedActions: gamificationData.activityCounts.questsInProgress,
-        motivationalMessage: `Complete your quests to earn ${gamificationData.activityCounts.questsInProgress * XPClientService.getXPValues()[XPAction.QUEST_COMPLETED]} XP!`
+        motivationalMessage: `Complete your quests to earn ${gamificationData.activityCounts.questsInProgress * XP_VALUES[XPAction.QUEST_COMPLETED]} XP!`
       });
     }
 
@@ -248,7 +252,7 @@ export class ProgressIndicatorsService {
       .filter(t => [XPAction.QUEST_CREATED, XPAction.QUEST_COMPLETED, XPAction.QUEST_IN_PROGRESS].includes(t.action))
       .reduce((sum, t) => sum + t.amount, 0);
 
-    const questsPerWeek = Math.floor(recentQuestXP / XPClientService.getXPValues()[XPAction.QUEST_COMPLETED]);
+    const questsPerWeek = Math.floor(recentQuestXP / XP_VALUES[XPAction.QUEST_COMPLETED]);
 
     // Find most active action
     const actionCounts = recentTransactions.reduce((counts, t) => {
@@ -313,7 +317,7 @@ export class ProgressIndicatorsService {
     }
 
     // Level-up motivation
-    const xpForNextLevel = XPClientService.getXPForNextLevel(gamificationData.xp);
+    const xpForNextLevel = getXPForNextLevel(gamificationData.xp);
     if (xpForNextLevel > 0 && xpForNextLevel <= 50) {
       messages.push(`You're only ${xpForNextLevel} XP away from Level ${gamificationData.level + 1}!`);
     }
