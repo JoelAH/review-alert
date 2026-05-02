@@ -82,8 +82,8 @@ Implement a Pro subscription tier ($7/month) powered by Lemon Squeezy. The work 
     - Wrap the entire section in a MUI `Paper` component consistent with the existing Command Center card style — _Requirements: 4.6_
     - _Requirements: 2.1, 4.1_
 
-- [ ] 9. Wire subscription into dashboard layout
-  - [ ] 9.1 Modify `src/app/dashboard/layout.tsx`
+- [x] 9. Wire subscription into dashboard layout
+  - [x] 9.1 Modify `src/app/dashboard/layout.tsx`
     - Import `getSubscriptionByUid` from `@/lib/db/subscription`
     - Import `formatSubscription` from `@/lib/models/server/subscription`
     - Import `SubscriptionProvider` from `@/components/dashboard/SubscriptionProvider`
@@ -91,8 +91,8 @@ Implement a Pro subscription tier ($7/month) powered by Lemon Squeezy. The work 
     - Wrap the existing `DashboardUserProvider` (and its children) with `<SubscriptionProvider subscription={subscription}>` so subscription state is available to all dashboard pages
     - _Requirements: 1.6, 4.1_
 
-- [ ] 10. Render SubscriptionSection in CommandCenterTab
-  - [ ] 10.1 Modify `src/components/dashboard/CommandCenterTab.tsx`
+- [x] 10. Render SubscriptionSection in CommandCenterTab
+  - [x] 10.1 Modify `src/components/dashboard/CommandCenterTab.tsx`
     - Import `SubscriptionSection` from `@/components/dashboard/SubscriptionSection`
     - Add `<SubscriptionSection />` as a new `<Grid item xs={12}>` at the top of the existing `<Grid container>` in the return JSX, above the "Notification Email" section
     - No props needed — `SubscriptionSection` reads from context via `useSubscription()`
