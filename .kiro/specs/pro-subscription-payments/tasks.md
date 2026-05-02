@@ -6,12 +6,12 @@ Implement a Pro subscription tier ($7/month) powered by Lemon Squeezy. The work 
 
 ## Tasks
 
-- [ ] 1. Install dependencies
+- [x] 1. Install dependencies
   - Run `npm install @lemonsqueezy/lemonsqueezy.js` to add the Lemon Squeezy SDK as a production dependency
   - _Requirements: 2.5, 5.1_
 
-- [ ] 2. Create client-side Subscription type
-  - [ ] 2.1 Create `src/lib/models/client/subscription.ts`
+- [x] 2. Create client-side Subscription type
+  - [x] 2.1 Create `src/lib/models/client/subscription.ts`
     - Define and export `SubscriptionStatus` union type: `"active" | "cancelled" | "expired" | "past_due" | "paused" | "unpaid"`
     - Define and export `Subscription` type with all optional fields matching the Subscription_Document shape (`uid`, `lemonSqueezyCustomerId`, `lemonSqueezySubscriptionId`, `variantId`, `status`, `subscribedAt`, `renewsAt`, `expiresAt`, `cancelledAt` — all date fields as ISO 8601 strings)
     - Keep this type standalone — do NOT embed it in the `User` type
