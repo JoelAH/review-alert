@@ -60,8 +60,8 @@ Implement a Pro subscription tier ($7/month) powered by Lemon Squeezy. The work 
     - Return HTTP 200 `"OK"` on success; HTTP 500 on DB write failure
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 5.1, 5.2_
 
-- [ ] 7. Create SubscriptionProvider context
-  - [ ] 7.1 Create `src/components/dashboard/SubscriptionProvider.tsx`
+- [x] 7. Create SubscriptionProvider context
+  - [x] 7.1 Create `src/components/dashboard/SubscriptionProvider.tsx`
     - Mark with `"use client"`
     - Create `DashboardSubscriptionContext` with `createContext<Subscription | null>(null)`
     - Export `useSubscription()` hook that calls `useContext(DashboardSubscriptionContext)`
@@ -69,8 +69,8 @@ Implement a Pro subscription tier ($7/month) powered by Lemon Squeezy. The work 
     - Follow the exact same pattern as `src/components/dashboard/DashboardUserProvider.tsx`
     - _Requirements: 1.6_
 
-- [ ] 8. Create SubscriptionSection UI component
-  - [ ] 8.1 Create `src/components/dashboard/SubscriptionSection.tsx`
+- [x] 8. Create SubscriptionSection UI component
+  - [x] 8.1 Create `src/components/dashboard/SubscriptionSection.tsx`
     - Mark with `"use client"`
     - Import `useSubscription` from `SubscriptionProvider` and `toast` from `react-toastify`
     - Implement four display variants based on `subscription.status`:
