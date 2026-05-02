@@ -17,8 +17,8 @@ Implement a Pro subscription tier ($7/month) powered by Lemon Squeezy. The work 
     - Keep this type standalone — do NOT embed it in the `User` type
     - _Requirements: 1.5_
 
-- [ ] 3. Create server-side Subscription Mongoose model
-  - [ ] 3.1 Create `src/lib/models/server/subscription.ts`
+- [x] 3. Create server-side Subscription Mongoose model
+  - [x] 3.1 Create `src/lib/models/server/subscription.ts`
     - Add `"server-only"` import at the top
     - Define `SubscriptionSchema` with all fields from Requirement 1.1: `uid` (String, required, indexed), `lemonSqueezyCustomerId`, `lemonSqueezySubscriptionId` (indexed), `variantId`, `status` (enum), `subscribedAt`, `renewsAt`, `expiresAt`, `cancelledAt`, `createdAt`, `updatedAt`
     - Add a `pre("save")` hook that sets `updatedAt = new Date()`
@@ -27,8 +27,8 @@ Implement a Pro subscription tier ($7/month) powered by Lemon Squeezy. The work 
     - Export the model using the `mongoose.models.Subscription || mongoose.model(...)` pattern (consistent with `src/lib/models/server/user.ts`)
     - _Requirements: 1.1, 1.4_
 
-- [ ] 4. Create Subscription DB service
-  - [ ] 4.1 Create `src/lib/db/subscription.ts`
+- [x] 4. Create Subscription DB service
+  - [x] 4.1 Create `src/lib/db/subscription.ts`
     - Implement and export `getSubscriptionByUid(uid: string)` — calls `SubscriptionModel.findOne({ uid })`
     - Implement and export `upsertSubscription(uid: string, data: Partial<SubscriptionDocument>)` — calls `SubscriptionModel.findOneAndUpdate({ uid }, { $set: { ...data, updatedAt: new Date() } }, { upsert: true, new: true })`
     - _Requirements: 1.2, 1.3_
