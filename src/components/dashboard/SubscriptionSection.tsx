@@ -6,13 +6,20 @@ import {
     Box,
     Paper,
     Chip,
-    Button,
     Alert,
     Link,
+    List,
+    ListItem,
+    ListItemIcon,
+    ListItemText,
 } from '@mui/material';
 import StarIcon from '@mui/icons-material/Star';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import CancelIcon from '@mui/icons-material/Cancel';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
+import SpeedIcon from '@mui/icons-material/Speed';
+import AppsIcon from '@mui/icons-material/Apps';
 import { LoadingButton } from '@mui/lab';
 import { toast } from 'react-toastify';
 import { useSubscription } from '@/components/dashboard/SubscriptionProvider';
@@ -25,6 +32,12 @@ function formatDate(isoString?: string): string {
         day: 'numeric',
     });
 }
+
+const PRO_FEATURES = [
+    { icon: <AppsIcon fontSize="small" />, text: 'Unlimited app tracking across all stores' },
+    { icon: <NotificationsActiveIcon fontSize="small" />, text: 'Unlimited reviews and analysis' },
+    { icon: <SpeedIcon fontSize="small" />, text: 'Unlimited Quests' },
+];
 
 export default function SubscriptionSection() {
     const subscription = useSubscription();
@@ -40,7 +53,7 @@ export default function SubscriptionSection() {
                 toast.error(data.error || 'Failed to start checkout. Please try again.');
                 return;
             }
-
+            console.log(data.url)
             window.location.href = data.url;
         } catch {
             toast.error('Something went wrong. Please try again.');
@@ -52,17 +65,49 @@ export default function SubscriptionSection() {
     // Active subscription
     if (subscription?.status === 'active') {
         return (
-            <Paper elevation={1} sx={{ p: 3 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-                    <StarIcon color="primary" />
-                    <Typography variant="h6">Subscription</Typography>
-                    <Chip label="Pro" color="primary" size="small" />
+            <Paper
+                elevation={0}
+                sx={{
+                    p: 3,
+                    background: 'linear-gradient(135deg, #1565C0 0%, #1976D2 60%, #42A5F5 100%)',
+                    color: '#fff',
+                    borderRadius: 2,
+                    position: 'relative',
+                    overflow: 'hidden',
+                    '&::before': {
+                        content: '""',
+                        position: 'absolute',
+                        top: -40,
+                        right: -40,
+                        width: 160,
+                        height: 160,
+                        borderRadius: '50%',
+                        background: 'rgba(255,255,255,0.08)',
+                        pointerEvents: 'none',
+                    },
+                }}
+            >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
+                    <StarIcon sx={{ color: '#FFD700', fontSize: 28 }} />
+                    <Typography variant="h6" sx={{ fontWeight: 700, color: '#fff' }}>
+                        Pro Subscription
+                    </Typography>
+                    <Chip
+                        label="Active"
+                        size="small"
+                        sx={{
+                            backgroundColor: 'rgba(255,255,255,0.2)',
+                            color: '#fff',
+                            fontWeight: 600,
+                            border: '1px solid rgba(255,255,255,0.4)',
+                        }}
+                    />
                 </Box>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.85)', mb: 0.5 }}>
                     Member since {formatDate(subscription.subscribedAt)}
                 </Typography>
                 {subscription.renewsAt && (
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.75)' }}>
                         Next renewal: {formatDate(subscription.renewsAt)}
                     </Typography>
                 )}
@@ -77,10 +122,10 @@ export default function SubscriptionSection() {
         new Date(subscription.expiresAt) > new Date()
     ) {
         return (
-            <Paper elevation={1} sx={{ p: 3 }}>
+            <Paper elevation={1} sx={{ p: 3, borderLeft: 4, borderColor: 'warning.main', borderRadius: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
                     <CancelIcon color="warning" />
-                    <Typography variant="h6">Subscription</Typography>
+                    <Typography variant="h6" sx={{ fontWeight: 700 }}>Subscription</Typography>
                     <Chip label="Cancelled" color="warning" size="small" />
                 </Box>
                 <Alert severity="warning" sx={{ mb: 0 }}>
@@ -94,10 +139,10 @@ export default function SubscriptionSection() {
     // Past due — payment issue
     if (subscription?.status === 'past_due') {
         return (
-            <Paper elevation={1} sx={{ p: 3 }}>
+            <Paper elevation={1} sx={{ p: 3, borderLeft: 4, borderColor: 'error.main', borderRadius: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
                     <WarningAmberIcon color="error" />
-                    <Typography variant="h6">Subscription</Typography>
+                    <Typography variant="h6" sx={{ fontWeight: 700 }}>Subscription</Typography>
                     <Chip label="Past Due" color="error" size="small" />
                 </Box>
                 <Alert severity="error">
@@ -116,27 +161,108 @@ export default function SubscriptionSection() {
         );
     }
 
-    // No subscription / expired / any other status — show upgrade CTA
+    // No subscription / expired / any other status — prominent upgrade CTA
     return (
-        <Paper elevation={1} sx={{ p: 3 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-                <StarIcon color="action" />
-                <Typography variant="h6">Upgrade to Pro</Typography>
-            </Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                Get unlimited app tracking, priority notifications, and more for just{' '}
-                <strong>$7&nbsp;/&nbsp;month</strong>.
-            </Typography>
-            <LoadingButton
-                variant="contained"
-                color="primary"
-                loading={loading}
-                disabled={loading}
-                onClick={handleCheckout}
-                startIcon={<StarIcon />}
+        <Paper
+            elevation={0}
+            sx={{
+                borderRadius: 2,
+                overflow: 'hidden',
+                border: '1px solid',
+                borderColor: 'primary.light',
+            }}
+        >
+            {/* Header banner */}
+            <Box
+                sx={{
+                    background: 'linear-gradient(135deg, #1565C0 0%, #1976D2 60%, #42A5F5 100%)',
+                    px: 3,
+                    py: 2.5,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 2,
+                    position: 'relative',
+                    overflow: 'hidden',
+                    '&::before': {
+                        content: '""',
+                        position: 'absolute',
+                        top: -50,
+                        right: -50,
+                        width: 180,
+                        height: 180,
+                        borderRadius: '50%',
+                        background: 'rgba(255,255,255,0.07)',
+                        pointerEvents: 'none',
+                    },
+                }}
             >
-                Subscribe to Pro
-            </LoadingButton>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <StarIcon sx={{ color: '#FFD700', fontSize: 32 }} />
+                    <Box>
+                        <Typography variant="h6" sx={{ fontWeight: 700, color: '#fff', lineHeight: 1.2 }}>
+                            Upgrade to Pro
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.8)' }}>
+                            Unlock the full ReviewQuest experience
+                        </Typography>
+                    </Box>
+                </Box>
+                <Box sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
+                    <Typography variant="h4" sx={{ fontWeight: 800, color: '#fff', lineHeight: 1 }}>
+                        $7
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.8)' }}>
+                        per month
+                    </Typography>
+                </Box>
+            </Box>
+
+            {/* Features + CTA */}
+            <Box sx={{ px: 3, py: 2.5, backgroundColor: 'background.paper' }}>
+                <List dense disablePadding sx={{ mb: 2.5 }}>
+                    {PRO_FEATURES.map((feature, i) => (
+                        <ListItem key={i} disableGutters sx={{ py: 0.5 }}>
+                            <ListItemIcon sx={{ minWidth: 32, color: 'primary.main' }}>
+                                <CheckCircleIcon fontSize="small" color="primary" />
+                            </ListItemIcon>
+                            <ListItemText
+                                primary={feature.text}
+                                primaryTypographyProps={{ variant: 'body2', fontWeight: 500 }}
+                            />
+                        </ListItem>
+                    ))}
+                </List>
+
+                <LoadingButton
+                    variant="contained"
+                    color="primary"
+                    size="large"
+                    loading={loading}
+                    disabled={loading}
+                    onClick={handleCheckout}
+                    startIcon={<StarIcon />}
+                    fullWidth
+                    sx={{
+                        py: 1.5,
+                        fontWeight: 700,
+                        fontSize: '1rem',
+                        boxShadow: 3,
+                        '&:hover': { boxShadow: 6 },
+                    }}
+                >
+                    Subscribe to Pro — $7 / month
+                </LoadingButton>
+
+                <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ display: 'block', textAlign: 'center', mt: 1.5 }}
+                >
+                    Cancel anytime · Secure checkout via Lemon Squeezy
+                </Typography>
+            </Box>
         </Paper>
     );
 }
