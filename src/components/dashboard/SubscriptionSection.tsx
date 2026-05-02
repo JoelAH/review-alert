@@ -57,7 +57,6 @@ export default function SubscriptionSection() {
             window.location.href = data.url;
         } catch {
             toast.error('Something went wrong. Please try again.');
-        } finally {
             setLoading(false);
         }
     };

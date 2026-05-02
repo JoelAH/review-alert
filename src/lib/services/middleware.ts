@@ -6,6 +6,11 @@ import CONSTANTS from "../constants";
 import { redirect } from "next/navigation";
 import { auth } from "firebase-admin";
 
+/**
+ * 
+ * @param isAuthPage - if its used to check on signing or signup
+ * @returns 
+ */
 export async function checkAuth(isAuthPage?: boolean) {
     initAdminApp();
     const session = cookies().get(CONSTANTS.sessionCookieName)?.value;

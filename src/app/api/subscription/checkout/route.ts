@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function POST(_req: NextRequest) {
   // Verify authentication — pass isAuthPage: true so checkAuth returns null
   // instead of redirecting when the session is missing or invalid.
-  const claims = await checkAuth(true);
+  const claims = await checkAuth();
   if (!claims) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
