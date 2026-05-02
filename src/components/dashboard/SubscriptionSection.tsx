@@ -12,6 +12,12 @@ import {
     ListItem,
     ListItemIcon,
     ListItemText,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogContentText,
+    DialogActions,
+    Button,
 } from '@mui/material';
 import StarIcon from '@mui/icons-material/Star';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
@@ -42,6 +48,8 @@ const PRO_FEATURES = [
 export default function SubscriptionSection() {
     const subscription = useSubscription();
     const [loading, setLoading] = useState(false);
+    const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+    const [cancelling, setCancelling] = useState(false);
 
     const handleCheckout = async () => {
         setLoading(true);
@@ -58,6 +66,26 @@ export default function SubscriptionSection() {
         } catch {
             toast.error('Something went wrong. Please try again.');
             setLoading(false);
+        }
+    };
+
+    const handleCancelConfirm = async () => {
+        setCancelling(true);
+        try {
+            const res = await fetch('/api/subscription/cancel', { method: 'DELETE' });
+            const data = await res.json();
+
+            if (!res.ok) {
+                toast.error(data.error || 'Failed to cancel subscription. Please try again.');
+                return;
+            }
+
+            toast.success('Your subscription has been cancelled. You\'ll retain access until the end of the billing period.');
+            setCancelDialogOpen(false);
+        } catch {
+            toast.error('Something went wrong. Please try again.');
+        } finally {
+            setCancelling(false);
         }
     };
 
@@ -110,6 +138,57 @@ export default function SubscriptionSection() {
                         Next renewal: {formatDate(subscription.renewsAt)}
                     </Typography>
                 )}
+                <Box sx={{ mt: 2 }}>
+                    <Link
+                        component="button"
+                        variant="caption"
+                        onClick={() => setCancelDialogOpen(true)}
+                        sx={{
+                            color: 'rgba(255,255,255,0.6)',
+                            textDecorationColor: 'rgba(255,255,255,0.4)',
+                            cursor: 'pointer',
+                            '&:hover': { color: 'rgba(255,255,255,0.9)' },
+                        }}
+                    >
+                        Cancel subscription
+                    </Link>
+                </Box>
+
+                {/* Cancel confirmation modal */}
+                <Dialog
+                    open={cancelDialogOpen}
+                    onClose={() => !cancelling && setCancelDialogOpen(false)}
+                    maxWidth="xs"
+                    fullWidth
+                >
+                    <DialogTitle sx={{ fontWeight: 700 }}>Cancel subscription?</DialogTitle>
+                    <DialogContent>
+                        <DialogContentText>
+                            You&apos;ll keep Pro access until the end of your current billing period
+                            {subscription.renewsAt && (
+                                <> ({formatDate(subscription.renewsAt)})</>
+                            )}
+                            . After that, your account will revert to the free plan.
+                        </DialogContentText>
+                    </DialogContent>
+                    <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
+                        <Button
+                            onClick={() => setCancelDialogOpen(false)}
+                            disabled={cancelling}
+                            variant="outlined"
+                        >
+                            Keep subscription
+                        </Button>
+                        <LoadingButton
+                            onClick={handleCancelConfirm}
+                            loading={cancelling}
+                            color="error"
+                            variant="contained"
+                        >
+                            Yes, cancel
+                        </LoadingButton>
+                    </DialogActions>
+                </Dialog>
             </Paper>
         );
     }
