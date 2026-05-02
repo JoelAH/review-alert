@@ -28,6 +28,7 @@ import SpeedIcon from '@mui/icons-material/Speed';
 import AppsIcon from '@mui/icons-material/Apps';
 import { LoadingButton } from '@mui/lab';
 import { toast } from 'react-toastify';
+import { useRouter } from 'next/navigation';
 import { useSubscription } from '@/components/dashboard/SubscriptionProvider';
 
 function formatDate(isoString?: string): string {
@@ -47,6 +48,7 @@ const PRO_FEATURES = [
 
 export default function SubscriptionSection() {
     const subscription = useSubscription();
+    const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
     const [cancelling, setCancelling] = useState(false);
@@ -82,6 +84,7 @@ export default function SubscriptionSection() {
 
             toast.success('Your subscription has been cancelled. You\'ll retain access until the end of the billing period.');
             setCancelDialogOpen(false);
+            router.refresh();
         } catch {
             toast.error('Something went wrong. Please try again.');
         } finally {
