@@ -33,8 +33,8 @@ Implement a Pro subscription tier ($7/month) powered by Lemon Squeezy. The work 
     - Implement and export `upsertSubscription(uid: string, data: Partial<SubscriptionDocument>)` — calls `SubscriptionModel.findOneAndUpdate({ uid }, { $set: { ...data, updatedAt: new Date() } }, { upsert: true, new: true })`
     - _Requirements: 1.2, 1.3_
 
-- [ ] 5. Create Checkout API route
-  - [ ] 5.1 Create `src/app/api/subscription/checkout/route.ts`
+- [x] 5. Create Checkout API route
+  - [x] 5.1 Create `src/app/api/subscription/checkout/route.ts`
     - Export an async `POST` handler
     - Call `checkAuth()` from `src/lib/services/middleware.ts`; return `NextResponse.json({ error: "Unauthorized" }, { status: 401 })` if no claims are returned
     - Read `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_VARIANT_ID` from `process.env`; return HTTP 500 with a descriptive error if any are missing
@@ -43,8 +43,8 @@ Implement a Pro subscription tier ($7/month) powered by Lemon Squeezy. The work 
     - Return `{ url: data.data.attributes.url }` on success; return HTTP 500 on SDK error
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 5.1, 5.2_
 
-- [ ] 6. Create Webhook API route
-  - [ ] 6.1 Create `src/app/api/webhooks/lemonsqueezy/route.ts`
+- [x] 6. Create Webhook API route
+  - [x] 6.1 Create `src/app/api/webhooks/lemonsqueezy/route.ts`
     - Export an async `POST` handler that reads the raw body via `req.text()`
     - Implement and export a `verifySignature(body: string, signature: string, secret: string): boolean` helper using `crypto.createHmac("sha256", secret).update(body).digest("hex")` and `crypto.timingSafeEqual` for comparison
     - Read `LEMONSQUEEZY_WEBHOOK_SECRET` from `process.env`; return HTTP 400 if missing
