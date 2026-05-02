@@ -7,7 +7,7 @@ import { getSubscriptionByUid } from "@/lib/db/subscription";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(_req: NextRequest) {
+export async function POST(req: NextRequest) {
   // Verify authentication — pass isAuthPage: true so checkAuth returns null
   // instead of redirecting when the session is missing or invalid.
   const claims = await checkAuth();
@@ -68,12 +68,21 @@ export async function POST(_req: NextRequest) {
   try {
     lemonSqueezySetup({ apiKey });
 
+    // Build the redirect URL from the incoming request origin so it works
+    // in both development and production environments.
+    const origin = req.nextUrl.origin;
+    const redirectUrl = `${origin}/dashboard/command-center`;
+
     const { data, error } = await createCheckout(storeId, variantId, {
       checkoutData: {
         // Pass the user's uid as custom data so the webhook can link the
         // subscription back to the correct ReviewQuest account.
         custom: { uid },
         email: userEmail,
+      },
+      productOptions: {
+        // Redirect back to the Command Center after a successful purchase.
+        redirectUrl,
       },
     });
 
