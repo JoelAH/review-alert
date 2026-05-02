@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
     // Build the redirect URL from the incoming request origin so it works
     // in both development and production environments.
     const origin = req.nextUrl.origin;
-    const redirectUrl = `${origin}/dashboard/command-center`;
+    const redirectUrl = `${origin}/dashboard/subscription/success`;
 
     const { data, error } = await createCheckout(storeId, variantId, {
       checkoutData: {
