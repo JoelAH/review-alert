@@ -101,8 +101,8 @@ This plan implements a two-tier access model (Free vs Pro) for ReviewQuest. The 
     - Test that the checkout button triggers the fetch call
     - _Requirements: 4.2, 4.3, 4.4_
 
-- [ ] 6. Integrate plan gating into CommandCenterTab
-  - [ ] 6.1 Modify `src/components/dashboard/CommandCenterTab.tsx` to apply app cap and upsell gate
+- [x] 6. Integrate plan gating into CommandCenterTab
+  - [x] 6.1 Modify `src/components/dashboard/CommandCenterTab.tsx` to apply app cap and upsell gate
     - Import `useIsPro` from `@/lib/hooks/useIsPro`, `applyAppCap` and `FREE_APP_LIMIT` from `@/lib/utils/planUtils`, and `UpsellModal` from `./UpsellModal`
     - Add `const isProUser = useIsPro()` and `const [upsellModalOpen, setUpsellModalOpen] = useState(false)`
     - Replace `const trackedApps = user?.apps || []` with `const cappedApps = applyAppCap(user?.apps || [], isProUser)`

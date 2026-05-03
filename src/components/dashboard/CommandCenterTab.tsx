@@ -42,6 +42,9 @@ import { NotificationService } from '@/lib/services/notifications';
 import { XPApiService } from '@/lib/services/xpApi';
 import { XPAction } from '@/types/gamification';
 import SubscriptionSection from '@/components/dashboard/SubscriptionSection';
+import { useIsPro } from '@/lib/hooks/useIsPro';
+import { applyAppCap, FREE_APP_LIMIT } from '@/lib/utils/planUtils';
+import UpsellModal from './UpsellModal';
 
 function SaveEmailButton(): JSX.Element {
     const { pending } = useFormStatus();
@@ -124,10 +127,12 @@ interface AppDialogState {
 
 export default function CommandCenterTab({ user }: { user: User | null }) {
     const theme = useTheme();
+    const isProUser = useIsPro();
     
     const [email, setEmail] = useState('');
     const [openSnackbar, setOpenSnackbar] = useState(false);
     const [snackbarMessage, setSnackbarMessage] = useState('');
+    const [upsellModalOpen, setUpsellModalOpen] = useState(false);
     
     // Dialog state for app management
     const [appDialog, setAppDialog] = useState<AppDialogState>({
@@ -184,9 +189,15 @@ export default function CommandCenterTab({ user }: { user: User | null }) {
         }
     }, [user]);
 
-    const trackedApps = user?.apps || [];
+    const cappedApps = applyAppCap(user?.apps || [], isProUser);
 
     const handleOpenAppDialog = (store: StoreType | null = null, isEdit: boolean = false, appId?: string) => {
+        // Upsell gate: free users who already have >=1 app see the modal
+        if (!isProUser && !isEdit && cappedApps.length >= FREE_APP_LIMIT) {
+            setUpsellModalOpen(true);
+            return;
+        }
+
         let existingApp;
         if (isEdit && appId) {
             existingApp = user?.apps?.find(app => app._id === appId);
@@ -269,10 +280,10 @@ export default function CommandCenterTab({ user }: { user: User | null }) {
                             </Typography>
                         </Box>
 
-                        {trackedApps.length > 0 ? (
+                        {cappedApps.length > 0 ? (
                             <>
                                 <Grid container spacing={2}>
-                                    {trackedApps.map((app, index) => {
+                                    {cappedApps.map((app, index) => {
                                         const storeInfo = getStoreInfo(app.store);
                                         return (
                                             <Grid item xs={12} sm={6} md={4} key={index}>
@@ -474,6 +485,8 @@ export default function CommandCenterTab({ user }: { user: User | null }) {
                     </DialogActions>
                 </Box>
             </Dialog>
+
+            <UpsellModal open={upsellModalOpen} onClose={() => setUpsellModalOpen(false)} />
 
             <Snackbar
                 open={openSnackbar}
