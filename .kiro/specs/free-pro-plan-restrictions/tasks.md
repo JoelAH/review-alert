@@ -59,7 +59,7 @@ This plan implements a two-tier access model (Free vs Pro) for ReviewQuest. The 
 - [x] 2. Checkpoint - Verify plan utilities
   - Ensure all tests pass, ask the user if questions arise.
 
-- [-] 3. Enforce app limit server-side in `onSaveApp`
+- [x] 3. Enforce app limit server-side in `onSaveApp`
   - [x] 3.1 Modify `src/actions/onSaveApp.ts` to enforce plan-based app limits
     - Import `getSubscriptionByUid` from `@/lib/db/subscription` and `isProServer` from `@/lib/utils/planUtils.server`
     - Import `FREE_APP_LIMIT`, `PRO_APP_LIMIT` from `@/lib/utils/planUtils`
@@ -117,11 +117,11 @@ This plan implements a two-tier access model (Free vs Pro) for ReviewQuest. The 
     - **Property 12: Upsell modal is shown for free users with apps** — generate `appCount >= FREE_APP_LIMIT` and `isProUser === false`; assert the handler sets `upsellModalOpen = true` and does not open the add-app dialog
     - **Validates: Requirements 4.1**
 
-- [ ] 7. Checkpoint - Verify Command Center integration
+- [x] 7. Checkpoint - Verify Command Center integration
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 8. Create FeedUpgradePrompt component
-  - [ ] 8.1 Create `src/components/dashboard/FeedUpgradePrompt.tsx`
+- [x] 8. Create FeedUpgradePrompt component
+  - [x] 8.1 Create `src/components/dashboard/FeedUpgradePrompt.tsx`
     - Mark with `"use client"`
     - Accept `{ hiddenCount: number }` as props
     - Render a visually distinct `Paper` banner with message: "You have {hiddenCount} more review{s} — upgrade to Pro to see them all."
@@ -136,8 +136,8 @@ This plan implements a two-tier access model (Free vs Pro) for ReviewQuest. The 
     - Test singular vs plural "review" text
     - _Requirements: 6.1, 6.2, 6.3_
 
-- [ ] 9. Integrate plan gating into FeedTab
-  - [ ] 9.1 Modify `src/components/dashboard/FeedTab.tsx` to apply review limit and show upgrade prompt
+- [x] 9. Integrate plan gating into FeedTab
+  - [x] 9.1 Modify `src/components/dashboard/FeedTab.tsx` to apply review limit and show upgrade prompt
     - Import `useIsPro` from `@/lib/hooks/useIsPro`, `applyReviewLimit`, `shouldShowUpgradePrompt`, `shouldShowLoadMore` from `@/lib/utils/planUtils`, and `FeedUpgradePrompt` from `./FeedUpgradePrompt`
     - Add `const isProUser = useIsPro()`
     - After reviews are loaded, compute `const { visibleReviews, hiddenCount } = applyReviewLimit(reviews, totalCount, isProUser)`
@@ -156,7 +156,7 @@ This plan implements a two-tier access model (Free vs Pro) for ReviewQuest. The 
     - Test that Load More is hidden for free users at the 5-review limit
     - _Requirements: 5.1, 5.2, 6.1, 6.5, 7.1, 7.2_
 
-- [ ] 10. Final checkpoint - Ensure all tests pass
+- [x] 10. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

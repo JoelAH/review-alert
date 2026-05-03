@@ -32,7 +32,10 @@ import ReviewOverview from './ReviewOverview';
 import ReviewFilters from './ReviewFilters';
 import ReviewCard from './ReviewCard';
 import VirtualizedReviewList from './VirtualizedReviewList';
+import FeedUpgradePrompt from './FeedUpgradePrompt';
 import { Platform } from './types';
+import { useIsPro } from '@/lib/hooks/useIsPro';
+import { applyReviewLimit, shouldShowUpgradePrompt, shouldShowLoadMore } from '@/lib/utils/planUtils';
 
 
 const VIRTUAL_SCROLL_THRESHOLD = 50; // Use virtual scrolling when more than 50 reviews
@@ -46,6 +49,7 @@ interface FeedTabProps {
 export default function FeedTab({ user, highlightedReviewId, onQuestCountChange }: FeedTabProps) {
     const theme = useTheme();
     const { isAuthenticated } = useAuth();
+    const isProUser = useIsPro();
 
 
     // State for filters
@@ -69,6 +73,9 @@ export default function FeedTab({ user, highlightedReviewId, onQuestCountChange 
         clearError,
         retry
     } = useReviews(filters);
+
+    // Apply plan-based review limit
+    const { visibleReviews, hiddenCount } = applyReviewLimit(reviews, totalCount, isProUser);
 
     // Memoize app lookup map for better performance
     const appLookupMap = useMemo(() => {
@@ -287,10 +294,10 @@ export default function FeedTab({ user, highlightedReviewId, onQuestCountChange 
                                 maxWidth: { lg: 'calc(100% - 344px)' } // Account for sidebar width + gap
                             }}>
                                 {/* Reviews List - Use virtual scrolling for large lists */}
-                                {reviews.length > 0 && (
-                                    reviews.length > VIRTUAL_SCROLL_THRESHOLD ? (
+                                {visibleReviews.length > 0 && (
+                                    visibleReviews.length > VIRTUAL_SCROLL_THRESHOLD ? (
                                         <VirtualizedReviewList
-                                            reviews={reviews}
+                                            reviews={visibleReviews}
                                             getAppInfoForReview={getAppInfoForReview}
                                             highlightedReviewId={highlightedReviewId}
                                             onQuestCreated={(questId) => {
@@ -302,7 +309,7 @@ export default function FeedTab({ user, highlightedReviewId, onQuestCountChange 
                                         />
                                     ) : (
                                         <Grid container spacing={2}>
-                                            {reviews.map((review) => {
+                                            {visibleReviews.map((review) => {
                                                 const { appName, platform } = getAppInfoForReview(review);
                                                 return (
                                                     <Grid item xs={12} key={review._id}>
@@ -332,8 +339,13 @@ export default function FeedTab({ user, highlightedReviewId, onQuestCountChange 
                                     <ReviewListSkeleton count={2} />
                                 )}
 
+                                {/* Upgrade Prompt for Free Users */}
+                                {shouldShowUpgradePrompt(isProUser, totalCount) && (
+                                    <FeedUpgradePrompt hiddenCount={hiddenCount} />
+                                )}
+
                                 {/* Load More Button */}
-                                {hasMore && reviews.length > 0 && !loadingMore && (
+                                {shouldShowLoadMore(isProUser, hasMore, visibleReviews.length) && visibleReviews.length > 0 && !loadingMore && (
                                     <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
                                         <Button
                                             variant="outlined"
@@ -352,7 +364,7 @@ export default function FeedTab({ user, highlightedReviewId, onQuestCountChange 
                                 )}
 
                                 {/* Enhanced Empty States */}
-                                {!initialLoading && !loading && reviews.length === 0 && !hasError && (
+                                {!initialLoading && !loading && visibleReviews.length === 0 && !hasError && (
                                     <Paper
                                         elevation={0}
                                         sx={{
@@ -396,7 +408,7 @@ export default function FeedTab({ user, highlightedReviewId, onQuestCountChange 
                                 )}
 
                                 {/* End of List Indicator */}
-                                {!hasMore && reviews.length > 0 && !loadingMore && (
+                                {!hasMore && visibleReviews.length > 0 && !loadingMore && (
                                     <Box sx={{ textAlign: 'center', py: 3 }}>
                                         <Typography variant="body2" color="text.secondary">
                                             You&apos;ve reached the end of your reviews ({totalCount} total)
