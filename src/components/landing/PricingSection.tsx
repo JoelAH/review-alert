@@ -168,33 +168,18 @@ const PricingSection = ({ onGetStartedClick }: PricingSectionProps) => {
                 Pro
               </Typography>
               
-              <Box sx={{ mb: 1 }}>
-                <Typography
-                  variant="h3"
-                  component="div"
-                  sx={{
-                    fontWeight: 800,
-                    color: 'text.secondary',
-                    textDecoration: 'line-through',
-                    opacity: 0.6
-                  }}
-                >
-                  $9.75
-                </Typography>
-              </Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                per month
-              </Typography>
-
               <Typography
-                variant="h4"
+                variant="h3"
+                component="div"
                 sx={{
-                  fontWeight: 700,
-                  color: 'success.main',
-                  mb: 4
+                  fontWeight: 800,
+                  mb: 1
                 }}
               >
-                FREE DURING BETA
+                $7
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
+                per month
               </Typography>
 
               <Box sx={{ textAlign: 'left', mb: 4 }}>
@@ -219,7 +204,7 @@ const PricingSection = ({ onGetStartedClick }: PricingSectionProps) => {
                   textTransform: 'none'
                 }}
               >
-                Start Pro Trial
+                Get Pro
               </Button>
             </CardContent>
           </Card>
@@ -231,9 +216,8 @@ const PricingSection = ({ onGetStartedClick }: PricingSectionProps) => {
         color="text.secondary"
         sx={{ maxWidth: '600px', mx: 'auto', mt: 6 }}
       >
-        We&apos;re currently in beta and offering our Pro features completely free. 
-        Start with any plan now and take advantage of this limited-time opportunity 
-        to set up your complete review monitoring system.
+        Start with the Free plan and upgrade to Pro when you need more powerful 
+        features to manage your app reviews.
       </Typography>
     </Container>
   );
