@@ -1,5 +1,6 @@
 import { UserModel } from "@libs/models/user";
 import { ReviewModel } from "@libs/models/review";
+import { SubscriptionModel } from "@libs/models/subscription";
 // @ts-ignore
 import gplay from "google-play-scraper";
 import appStoreScraper from 'app-store-scraper';
@@ -16,7 +17,10 @@ export async function processApps(): Promise<void> {
     const processed = { apps: 0, users: 0 };
     const users = await UserModel.find({});
     for (const user of users) {
-        const apps = user.apps.slice(0, 3);
+        const subscription = await SubscriptionModel.findOne({ uid: user.uid });
+        const isPro = subscription?.status === "active" 
+            || (subscription?.status === "cancelled" && !!subscription.expiresAt && new Date(subscription.expiresAt) > new Date());
+        const apps = isPro ? user.apps : user.apps.slice(0, 1);
         const newReviews: { id: string; text: string; }[] = [];
         for (const app of apps) {
             let reviews: { name: string, rating: number, date: Date, comment: string }[] = [];
