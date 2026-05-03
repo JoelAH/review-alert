@@ -6,8 +6,8 @@ This plan implements a two-tier access model (Free vs Pro) for ReviewQuest. The 
 
 ## Tasks
 
-- [ ] 1. Create plan utility functions and constants
-  - [ ] 1.1 Create `src/lib/utils/planUtils.ts` with `isPro`, `applyAppCap`, `applyReviewLimit`, `shouldShowUpgradePrompt`, `shouldShowLoadMore`, and plan constants (`FREE_APP_LIMIT = 1`, `PRO_APP_LIMIT = 50`, `FREE_REVIEW_LIMIT = 5`)
+- [x] 1. Create plan utility functions and constants
+  - [x] 1.1 Create `src/lib/utils/planUtils.ts` with `isPro`, `applyAppCap`, `applyReviewLimit`, `shouldShowUpgradePrompt`, `shouldShowLoadMore`, and plan constants (`FREE_APP_LIMIT = 1`, `PRO_APP_LIMIT = 50`, `FREE_REVIEW_LIMIT = 5`)
     - Export the `isPro(subscription)` function that returns `true` for `active` status and for `cancelled` status with a future `expiresAt` date, `false` for all other cases including `null`/`undefined`
     - Export `applyAppCap<T>(apps: T[], isProUser: boolean): T[]` that returns `apps.slice(0, limit)` without mutating the input
     - Export `applyReviewLimit(reviews, totalCount, isProUser)` returning `{ visibleReviews, hiddenCount }`
@@ -15,14 +15,14 @@ This plan implements a two-tier access model (Free vs Pro) for ReviewQuest. The 
     - Import `Subscription` from `@/lib/models/client/subscription`
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 3.1, 3.2, 3.3, 5.1, 5.2, 5.3, 5.4, 6.1, 6.4, 6.5, 7.1, 7.2_
 
-  - [ ] 1.2 Create `src/lib/utils/planUtils.server.ts` with server-side `isProServer` function
+  - [x] 1.2 Create `src/lib/utils/planUtils.server.ts` with server-side `isProServer` function
     - Mark with `"server-only"` import
     - Import `SubscriptionDocument` from `@/lib/models/server/subscription`
     - Implement the same Pro classification logic as the client `isPro` but accepting `SubscriptionDocument | null`
     - Export `isProServer(subscriptionDoc)` function
     - _Requirements: 1.1, 1.2, 1.3, 1.4_
 
-  - [ ] 1.3 Create `src/lib/hooks/useIsPro.ts` client hook
+  - [x] 1.3 Create `src/lib/hooks/useIsPro.ts` client hook
     - Mark with `"use client"`
     - Import `useSubscription` from `@/components/dashboard/SubscriptionProvider` and `isPro` from `@/lib/utils/planUtils`
     - Return `isPro(subscription)` as a boolean
