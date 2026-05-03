@@ -12,23 +12,21 @@ const PricingSection = ({ onGetStartedClick }: PricingSectionProps) => {
     { text: 'Monitor Chrome Web Store reviews', included: true },
     { text: 'Track Google Play Store feedback', included: true },
     { text: 'Watch Apple App Store reviews', included: true },
-    { text: 'Alerts every 4 hours', included: true },
-    { text: 'Store reviews for 7 days', included: true },
     { text: 'Hourly notifications', included: false },
     { text: 'AI-powered insights', included: false },
-    { text: 'Unlimited review history', included: false },
-    { text: 'Automated task creation', included: false }
+    { text: 'Limited apps', included: false },
+    { text: 'Limited review history', included: false },
+    { text: 'Limited task creation', included: false }
   ];
 
   const proFeatures = [
     { text: 'Monitor Chrome Web Store reviews', included: true },
     { text: 'Track Google Play Store feedback', included: true },
     { text: 'Watch Apple App Store reviews', included: true },
-    { text: 'Hourly notifications', included: true },
+    { text: 'Notification every 15 minutes', included: true },
     { text: 'AI-powered insights & analysis', included: true },
     { text: 'Unlimited review history', included: true },
-    { text: 'Automated task creation', included: true },
-    { text: 'Advanced analytics dashboard', included: true },
+    { text: 'Task creation', included: true },
     { text: 'Priority support', included: true }
   ];
 

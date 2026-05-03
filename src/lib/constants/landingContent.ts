@@ -45,7 +45,7 @@ export const LANDING_PAGE_CONTENT: LandingPageContent = {
         },
         {
             icon: Assignment,
-            title: "Automated Task Generation",
+            title: "Task Generation",
             description: "Transform review insights into actionable development tasks and improvement suggestions that integrate directly into your workflow."
         }
     ],
@@ -55,7 +55,7 @@ export const LANDING_PAGE_CONTENT: LandingPageContent = {
         sampleTasks: [
             {
                 id: "1",
-                title: "Respond to 5 negative reviews",
+                title: "Added 3 apps",
                 xpReward: 150,
                 completed: true
             },
@@ -73,7 +73,7 @@ export const LANDING_PAGE_CONTENT: LandingPageContent = {
             },
             {
                 id: "4",
-                title: "Analyze sentiment trends",
+                title: "Lgoin 3 days in a row",
                 xpReward: 100,
                 completed: true
             }
