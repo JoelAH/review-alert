@@ -1,8 +1,11 @@
 import DashboardNavigation from "@/components/DashboardNavigation";
 import DashboardTabs from "@/components/dashboard/DashboardTabs";
 import DashboardUserProvider from "@/components/dashboard/DashboardUserProvider";
+import SubscriptionProvider from "@/components/dashboard/SubscriptionProvider";
 import dbConnect from "@/lib/db/db";
+import { getSubscriptionByUid } from "@/lib/db/subscription";
 import { getUser } from "@/lib/db/user";
+import { formatSubscription } from "@/lib/models/server/subscription";
 import { formatUser } from "@/lib/models/server/user";
 import { checkAuth } from "@/lib/services/middleware";
 import { Container, Box, Typography } from "@mui/material";
@@ -19,6 +22,12 @@ export default async function DashboardLayout({
     const res = await getUser(userClaims?.uid || '');
     if (res) {
         user = formatUser(res);
+    }
+
+    let subscription = null;
+    const subscriptionDoc = await getSubscriptionByUid(userClaims?.uid || '');
+    if (subscriptionDoc) {
+        subscription = formatSubscription(subscriptionDoc);
     }
 
     return (
@@ -46,9 +55,11 @@ export default async function DashboardLayout({
                 <DashboardTabs user={user} />
 
                 <DashboardUserProvider user={user}>
-                    <Box sx={{ py: 3 }}>
-                        {children}
-                    </Box>
+                    <SubscriptionProvider subscription={subscription}>
+                        <Box sx={{ py: 3 }}>
+                            {children}
+                        </Box>
+                    </SubscriptionProvider>
                 </DashboardUserProvider>
             </Container>
         </>

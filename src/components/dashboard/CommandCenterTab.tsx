@@ -41,6 +41,7 @@ import { onDeleteApp } from '@/actions/onDeleteApp';
 import { NotificationService } from '@/lib/services/notifications';
 import { XPApiService } from '@/lib/services/xpApi';
 import { XPAction } from '@/types/gamification';
+import SubscriptionSection from '@/components/dashboard/SubscriptionSection';
 
 function SaveEmailButton(): JSX.Element {
     const { pending } = useFormStatus();
@@ -217,6 +218,11 @@ export default function CommandCenterTab({ user }: { user: User | null }) {
             </Box>
 
             <Grid container spacing={3}>
+                {/* Subscription */}
+                <Grid item xs={12}>
+                    <SubscriptionSection />
+                </Grid>
+
                 {/* Email Configuration */}
                 <Grid item xs={12}>
                     <Paper elevation={1} sx={{ p: 3 }}>
