@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
  * @param secret    - `LEMONSQUEEZY_WEBHOOK_SECRET` environment variable value
  * @returns `true` if the signature is valid, `false` otherwise
  */
-export function verifySignature(
+function verifySignature(
   body: string,
   signature: string,
   secret: string
