@@ -2,6 +2,9 @@
 
 import dbConnect from "@/lib/db/db";
 import { getUser } from "@/lib/db/user";
+import { getSubscriptionByUid } from "@/lib/db/subscription";
+import { isProServer } from "@/lib/utils/planUtils.server";
+import { FREE_APP_LIMIT, PRO_APP_LIMIT } from "@/lib/utils/planUtils";
 import { checkAuth } from "@/lib/services/middleware";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -74,6 +77,30 @@ export async function onSaveApp(_prevState: any, formData: FormData): Promise<an
     const user = await getUser(decoded.uid);
     if (!user) {
         return { errors: ['User not found. Please save your email first.'] };
+    }
+
+    // ── Plan-based app limit enforcement (new apps only) ────────────────
+    if (!appId) {
+        let userIsPro = false;
+        try {
+            const subscriptionDoc = await getSubscriptionByUid(decoded.uid);
+            userIsPro = isProServer(subscriptionDoc);
+        } catch {
+            // Fail-closed: default to Free limits on subscription fetch error
+            userIsPro = false;
+        }
+
+        const appLimit = userIsPro ? PRO_APP_LIMIT : FREE_APP_LIMIT;
+
+        if ((user.apps?.length ?? 0) >= appLimit) {
+            return {
+                errors: [
+                    userIsPro
+                        ? `Pro plan supports up to ${PRO_APP_LIMIT} apps. Please remove an app before adding a new one.`
+                        : `Free plan supports ${FREE_APP_LIMIT} app. Upgrade to Pro to track up to ${PRO_APP_LIMIT} apps.`
+                ]
+            };
+        }
     }
 
     let isUpdate = false;

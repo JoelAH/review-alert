@@ -56,11 +56,11 @@ This plan implements a two-tier access model (Free vs Pro) for ReviewQuest. The 
     - **Property 11: Load More is hidden for free users at the limit** — generate `hasMore` boolean and `displayedCount >= FREE_REVIEW_LIMIT`; assert `shouldShowLoadMore(false, hasMore, count) === false`
     - **Validates: Requirements 7.1**
 
-- [ ] 2. Checkpoint - Verify plan utilities
+- [x] 2. Checkpoint - Verify plan utilities
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 3. Enforce app limit server-side in `onSaveApp`
-  - [ ] 3.1 Modify `src/actions/onSaveApp.ts` to enforce plan-based app limits
+- [-] 3. Enforce app limit server-side in `onSaveApp`
+  - [x] 3.1 Modify `src/actions/onSaveApp.ts` to enforce plan-based app limits
     - Import `getSubscriptionByUid` from `@/lib/db/subscription` and `isProServer` from `@/lib/utils/planUtils.server`
     - Import `FREE_APP_LIMIT`, `PRO_APP_LIMIT` from `@/lib/utils/planUtils`
     - After fetching the user document and before the existing save logic, fetch the subscription via `getSubscriptionByUid(decoded.uid)`
@@ -80,11 +80,11 @@ This plan implements a two-tier access model (Free vs Pro) for ReviewQuest. The 
     - **Property 5: Pro-plan app cap is enforced server-side** — generate pro-plan users with 50–60 apps; assert `onSaveApp` returns `{ errors: [...] }` for new app additions
     - **Validates: Requirements 2.2**
 
-- [ ] 4. Checkpoint - Verify server-side enforcement
+- [x] 4. Checkpoint - Verify server-side enforcement
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 5. Create UpsellModal component
-  - [ ] 5.1 Create `src/components/dashboard/UpsellModal.tsx`
+- [x] 5. Create UpsellModal component
+  - [x] 5.1 Create `src/components/dashboard/UpsellModal.tsx`
     - Mark with `"use client"`
     - Build an MUI `Dialog` component accepting `{ open: boolean; onClose: () => void }`
     - Display a blue gradient header with `StarIcon` matching `SubscriptionSection` styling
