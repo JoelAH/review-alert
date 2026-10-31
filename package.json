@@ -23,7 +23,7 @@
     "@mui/material-nextjs": "^5.15.11",
     "@types/react-window": "^1.8.8",
     "dayjs": "^1.11.12",
-    "firebase": "^10.12.4",
+    "firebase": "^13.1.0",
     "firebase-admin": "^12.2.0",
     "mongoose": "^8.22.1",
     "next": "14.2.35",
