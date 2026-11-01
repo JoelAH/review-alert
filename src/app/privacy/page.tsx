@@ -1,5 +1,7 @@
-import Head from "next/head";
+import type { Metadata } from "next";
 import React from "react";
+
+export const metadata: Metadata = { title: 'Privacy Policy', description: 'How ReviewQuest collects, uses, and protects your information.', alternates: { canonical: '/privacy' } };
 
 export default function PrivacyPolicy(): JSX.Element {
   const lastUpdated = "November 3, 2025";
@@ -8,13 +10,7 @@ export default function PrivacyPolicy(): JSX.Element {
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 py-12 px-4 sm:px-6 lg:px-8">
-      <Head>
-        <title>Privacy Policy — Reviews Quest</title>
-        <meta
-          name="description"
-          content="Privacy Policy for Reviews Quest: how we collect, use, and protect your data."
-        />
-      </Head>
+
 
       <main className="mx-auto max-w-4xl">
         <header className="mb-8">
