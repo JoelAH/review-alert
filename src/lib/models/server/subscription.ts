@@ -6,6 +6,7 @@ const Schema = mongoose.Schema;
 
 export const SubscriptionSchema = new Schema({
   uid: { type: String, required: true, index: true },
+  proOverride: { type: Boolean, default: false },
   lemonSqueezyCustomerId: { type: String },
   lemonSqueezySubscriptionId: { type: String, index: true },
   variantId: { type: String },
@@ -29,6 +30,7 @@ SubscriptionSchema.pre("save", function (next) {
 export type SubscriptionDocument = {
   _id?: any;
   uid: string;
+  proOverride?: boolean;
   lemonSqueezyCustomerId?: string;
   lemonSqueezySubscriptionId?: string;
   variantId?: string;
@@ -50,6 +52,7 @@ export const formatSubscription = (doc: any): Subscription => {
   const obj = doc.toObject ? doc.toObject() : doc;
   return {
     uid: obj.uid,
+    proOverride: obj.proOverride === true,
     ...(obj.lemonSqueezyCustomerId !== undefined && {
       lemonSqueezyCustomerId: obj.lemonSqueezyCustomerId,
     }),

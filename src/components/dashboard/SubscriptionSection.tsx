@@ -92,6 +92,20 @@ export default function SubscriptionSection() {
         }
     };
 
+    // A manual grant provides Pro features without inventing a billing subscription.
+    if (subscription?.proOverride === true && subscription.status !== 'active') {
+        return (
+            <Paper elevation={1} sx={{ p: 3, borderLeft: 4, borderColor: 'success.main', borderRadius: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
+                    <StarIcon color="primary" />
+                    <Typography variant="h6" sx={{ fontWeight: 700 }}>Pro access</Typography>
+                    <Chip label="Granted" color="success" size="small" />
+                </Box>
+                <Alert severity="success">Pro access has been granted to your account. All Pro features are available.</Alert>
+            </Paper>
+        );
+    }
+
     // Active subscription
     if (subscription?.status === 'active') {
         return (
@@ -133,6 +147,11 @@ export default function SubscriptionSection() {
                         }}
                     />
                 </Box>
+                {subscription.proOverride === true && (
+                    <Alert severity="info" sx={{ mb: 2 }}>
+                        Your account also has granted Pro access. Cancelling billing will not remove this access while the grant remains enabled.
+                    </Alert>
+                )}
                 <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.85)', mb: 0.5 }}>
                     Member since {formatDate(subscription.subscribedAt)}
                 </Typography>
@@ -171,7 +190,9 @@ export default function SubscriptionSection() {
                             {subscription.renewsAt && (
                                 <> ({formatDate(subscription.renewsAt)})</>
                             )}
-                            . After that, your account will revert to the free plan.
+                            . {subscription.proOverride === true
+                                ? 'Your granted Pro access will remain available while the grant is enabled.'
+                                : 'After that, your account will revert to the free plan.'}
                         </DialogContentText>
                     </DialogContent>
                     <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import DashboardNavigation from "@/components/DashboardNavigation";
 import DashboardTabs from "@/components/dashboard/DashboardTabs";
 import DashboardUserProvider from "@/components/dashboard/DashboardUserProvider";
@@ -9,6 +10,8 @@ import { formatSubscription } from "@/lib/models/server/subscription";
 import { formatUser } from "@/lib/models/server/user";
 import { checkAuth } from "@/lib/services/middleware";
 import { Container, Box, Typography } from "@mui/material";
+
+export const metadata: Metadata = { title: 'Dashboard', robots: { index: false, follow: false } };
 
 export default async function DashboardLayout({
     children,

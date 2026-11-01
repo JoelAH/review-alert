@@ -11,6 +11,7 @@ export function isProServer(
   subscriptionDoc: SubscriptionDocument | null
 ): boolean {
   if (!subscriptionDoc) return false;
+  if (subscriptionDoc.proOverride === true) return true;
   if (subscriptionDoc.status === 'active') return true;
   if (
     subscriptionDoc.status === 'cancelled' &&

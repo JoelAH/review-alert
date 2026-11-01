@@ -4,7 +4,6 @@ import "./globals.scss";
 import theme from './theme';
 import { ThemeProvider } from "@mui/material/styles";
 import { Lato } from 'next/font/google';
-import Script from 'next/script';
 
 const lato = Lato({
   weight: ['400', '700'],
@@ -14,41 +13,28 @@ const lato = Lato({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://reviewquest.app'),
-  title: 'ReviewQuest - AI-Powered App Review Aggregation & Notifications',
-  description: 'Aggregate and monitor app reviews from Chrome Web Store, Google Play, and App Store. Get smart notifications, AI sentiment analysis, and gamified task management for solo entrepreneurs and developers.',
-  keywords: 'app reviews, review monitoring, Chrome Web Store, Google Play, App Store, AI sentiment analysis, review aggregation, developer tools, app analytics',
-  authors: [{ name: 'ReviewQuest Team' }],
-  creator: 'ReviewQuest',
-  publisher: 'ReviewQuest',
-  robots: 'index, follow',
+  title: { default: 'ReviewQuest | App Review Monitoring & Feedback Management', template: '%s | ReviewQuest' },
+  description: 'Bring Chrome Web Store, Google Play, and App Store reviews into one dashboard. Organize customer feedback, create quests, and track product improvements.',
+  applicationName: 'ReviewQuest',
+  robots: { index: true, follow: true },
   openGraph: {
-    type: 'website',
-    locale: 'en_US',
-    url: 'https://reviewquest.app',
-    siteName: 'ReviewQuest',
-    title: 'ReviewQuest - AI-Powered App Review Aggregation & Notifications',
-    description: 'Aggregate and monitor app reviews from Chrome Web Store, Google Play, and App Store. Get smart notifications, AI sentiment analysis, and gamified task management.',
-    images: [
-      {
-        url: '/og-image.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'ReviewQuest - AI-Powered App Review Management'
-      }
-    ]
+    type: 'website', locale: 'en_US', siteName: 'ReviewQuest',
+    title: 'ReviewQuest — Your reviews. Your next big thing.',
+    description: 'All your app reviews, one clear picture. Turn customer feedback into your next product breakthrough.',
+    images: [{ url: 'https://reviewquest.app/social-preview.png', width: 1200, height: 630, alt: 'ReviewQuest — App review monitoring and feedback management' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ReviewQuest - AI-Powered App Review Aggregation',
-    description: 'Monitor app reviews across Chrome Web Store, Google Play, and App Store with AI-powered insights and gamification.',
-    images: ['/twitter-image.jpg']
-  }
-}
+    title: 'ReviewQuest — Your reviews. Your next big thing.',
+    description: 'Monitor app reviews across Chrome Web Store, Google Play, and the App Store. Start free.',
+    images: ['https://reviewquest.app/social-preview.png'],
+  },
+};
 
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#3A6EA5'
+  themeColor: '#315de6'
 }
 
 export default function RootLayout({
@@ -56,30 +42,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "ReviewQuest",
-    "description": "AI-powered app review aggregation and notification system for developers and entrepreneurs",
-    "applicationCategory": "DeveloperApplication",
-    "operatingSystem": "Web",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    },
-    "creator": {
-      "@type": "Organization",
-      "name": "ReviewQuest Team"
-    },
-    "featureList": [
-      "App review aggregation from Chrome Web Store, Google Play, and App Store",
-      "AI-powered sentiment analysis",
-      "Smart notifications and alerts",
-      "Gamified task management",
-      "Multi-store support"
-    ]
-  };
 
   return (
     <html lang="en">
@@ -88,7 +50,6 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
         <meta name="format-detection" content="telephone=no" />
-        <meta name="theme-color" content="#3A6EA5" />
         <link rel="manifest" href="/manifest.json" />
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/icon-192x192.png" type="image/png" sizes="192x192" />
@@ -97,13 +58,6 @@ export default function RootLayout({
       <AppRouterCacheProvider>
         <ThemeProvider theme={theme}>
           <body className={lato.className} suppressHydrationWarning={true}>
-            <Script
-              id="structured-data"
-              type="application/ld+json"
-              dangerouslySetInnerHTML={{
-                __html: JSON.stringify(structuredData)
-              }}
-            />
             <div id="__next">
               {children}
             </div>

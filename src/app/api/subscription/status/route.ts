@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { checkAuth } from "@/lib/services/middleware";
 import dbConnect from "@/lib/db/db";
 import { getSubscriptionByUid } from "@/lib/db/subscription";
+import { isProServer } from "@/lib/utils/planUtils.server";
 
 export const dynamic = "force-dynamic";
 
@@ -22,5 +23,7 @@ export async function GET() {
 
   return NextResponse.json({
     status: subscription?.status ?? null,
+    isPro: isProServer(subscription),
+    proOverride: subscription?.proOverride === true,
   });
 }

@@ -9,11 +9,12 @@ export const FREE_REVIEW_LIMIT = 5;
 // ── Plan classification ─────────────────────────────────────────────────────
 
 /**
- * Returns true if the subscription represents an active Pro plan.
+ * Returns true for a database Pro grant or an eligible paid subscription.
  * Defaults to false (Free) for any null, undefined, or unrecognised state.
  */
 export function isPro(subscription: Subscription | null | undefined): boolean {
   if (!subscription) return false;
+  if (subscription.proOverride === true) return true;
   if (subscription.status === 'active') return true;
   if (
     subscription.status === 'cancelled' &&

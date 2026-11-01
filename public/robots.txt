@@ -1,20 +1,6 @@
 User-agent: *
 Allow: /
-
-# Sitemap
-Sitemap: https://reviewquest.app/sitemap.xml
-
-# Crawl-delay for respectful crawling
-Crawl-delay: 1
-
-# Disallow admin areas (when they exist)
-Disallow: /admin/
 Disallow: /api/
-Disallow: /_next/
-Disallow: /dashboard/
+Disallow: /admin/
 
-# Allow important pages
-Allow: /
-Allow: /about
-Allow: /features
-Allow: /pricing
+Sitemap: https://reviewquest.app/sitemap.xml
