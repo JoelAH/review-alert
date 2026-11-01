@@ -4,6 +4,7 @@ import { lemonSqueezySetup, createCheckout } from "@lemonsqueezy/lemonsqueezy.js
 import { checkAuth } from "@/lib/services/middleware";
 import dbConnect from "@/lib/db/db";
 import { getSubscriptionByUid } from "@/lib/db/subscription";
+import { isProServer } from "@/lib/utils/planUtils.server";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,25 @@ export async function POST(req: NextRequest) {
 
   const uid: string = claims.uid;
   const userEmail: string = claims.email ?? "";
+
+  // Connect to the database and check for an existing active subscription.
+  try {
+    await dbConnect();
+  } catch (err) {
+    console.error("[checkout] Database connection failed:", err);
+    return NextResponse.json(
+      { error: "Database connection failed" },
+      { status: 500 }
+    );
+  }
+
+  const existingSubscription = await getSubscriptionByUid(uid);
+  if (isProServer(existingSubscription)) {
+    return NextResponse.json(
+      { error: "You already have Pro access." },
+      { status: 400 }
+    );
+  }
 
   // Validate required environment variables before making any external calls.
   const apiKey = process.env.LEMONSQUEEZY_API_KEY;
@@ -42,25 +62,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: "Service misconfigured: missing LEMONSQUEEZY_VARIANT_ID" },
       { status: 500 }
-    );
-  }
-
-  // Connect to the database and check for an existing active subscription.
-  try {
-    await dbConnect();
-  } catch (err) {
-    console.error("[checkout] Database connection failed:", err);
-    return NextResponse.json(
-      { error: "Database connection failed" },
-      { status: 500 }
-    );
-  }
-
-  const existingSubscription = await getSubscriptionByUid(uid);
-  if (existingSubscription?.status === "active") {
-    return NextResponse.json(
-      { error: "You already have an active subscription." },
-      { status: 400 }
     );
   }
 

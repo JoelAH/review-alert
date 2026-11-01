@@ -8,6 +8,8 @@ export type SubscriptionStatus =
 
 export type Subscription = {
   uid: string;
+  /** Database-managed grant of Pro access, independent of billing status. */
+  proOverride?: boolean;
   lemonSqueezyCustomerId?: string;
   lemonSqueezySubscriptionId?: string;
   variantId?: string;

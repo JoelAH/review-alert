@@ -394,3 +394,36 @@ If you encounter any issues or have questions:
 ---
 
 **Happy Reviewing! 🎯**
+### Grant Pro access directly in MongoDB
+
+Set the Boolean `proOverride` field on the user's document in the `subscriptions`
+collection. Use the Firebase `uid` from the corresponding `users` document:
+
+```javascript
+db.subscriptions.updateOne(
+  { uid: "FIREBASE_USER_UID" },
+  { $set: { proOverride: true, updatedAt: new Date() } },
+  { upsert: true }
+);
+```
+
+Refresh the dashboard after changing the flag. This grants the same feature access
+and limits as a paid Pro plan, including up to 50 apps and the full review feed.
+No payment subscription or billing status is required. Existing accounts without
+this field continue to use normal subscription rules; no migration is needed.
+Only the Boolean `true` enables the override.
+
+To revoke the manual grant:
+
+```javascript
+db.subscriptions.updateOne(
+  { uid: "FIREBASE_USER_UID" },
+  { $set: { proOverride: false, updatedAt: new Date() } }
+);
+```
+
+Revoking the grant restores normal billing-based access; an active subscription
+(or a cancelled subscription still within its paid period) continues to grant Pro.
+The flag is managed directly in the database, never through account forms or request
+payloads. Lemon Squeezy webhooks update billing fields and preserve the override.
+Granting access does not create, cancel, or change an existing paid subscription.
