@@ -1,5 +1,24 @@
 import '@testing-library/jest-dom'
 
+// External boundaries must be mocked. This also protects tests that accidentally
+// reach a real SDK through an incomplete mock.
+const net = require('node:net');
+const tls = require('node:tls');
+let networkSpy: jest.SpyInstance;
+let tlsSpy: jest.SpyInstance;
+beforeEach(() => {
+  networkSpy = jest.spyOn(net.Socket.prototype, 'connect').mockImplementation(() => {
+    throw new Error('Unit tests must mock network connections');
+  });
+  tlsSpy = jest.spyOn(tls, 'connect').mockImplementation(() => {
+    throw new Error('Unit tests must mock TLS connections');
+  });
+});
+afterEach(() => {
+  networkSpy.mockRestore();
+  tlsSpy.mockRestore();
+});
+
 // Polyfills for Node.js environment
 const { TextEncoder, TextDecoder } = require('util');
 global.TextEncoder = TextEncoder;

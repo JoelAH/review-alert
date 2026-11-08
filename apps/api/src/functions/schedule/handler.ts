@@ -1,18 +1,16 @@
-import { Context } from 'aws-lambda';
+import type { ScheduledHandler } from 'aws-lambda';
 import { connectDB } from '@libs/utilities/db';
 import { processApps } from './process';
 
-let dbConn = null;
-const DB_URI = process.env.DB_URI;
-
-export const main = async (context: Context) => {
+export const main: ScheduledHandler = async (_event, context) => {
   context.callbackWaitsForEmptyEventLoop = false;
 
   try{
-    await connectDB(dbConn, DB_URI);
+    await connectDB();
     await processApps();
   }
   catch (err) {
-    console.log(err)
+    console.error('Scheduled review processing failed');
+    throw err;
   }
 };

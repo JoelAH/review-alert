@@ -5,9 +5,6 @@ import { update } from './update';
 import { Context } from 'aws-lambda';
 import { connectDB } from '@libs/utilities/db';
 
-let dbConn = null;
-const DB_URI = process.env.DB_URI;
-
 interface UpdateRequest {
     body: { ids: string[] }
 }
@@ -16,7 +13,7 @@ const handler = async (event: UpdateRequest, context: Context) => {
   context.callbackWaitsForEmptyEventLoop = false;
   console.log('body', event.body);
   try{
-    await connectDB(dbConn, DB_URI);
+    await connectDB();
     return formatJSONResponse(await update(event.body.ids));
   }
   catch (err) {

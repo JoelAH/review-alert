@@ -2,11 +2,6 @@
  * @jest-environment node
  */
 
-// Polyfills for Node.js environment
-import { TextEncoder, TextDecoder } from 'util';
-global.TextEncoder = TextEncoder;
-global.TextDecoder = TextDecoder;
-
 import { NextRequest } from 'next/server';
 import { PUT, DELETE } from '../route';
 import { cookies } from 'next/headers';
@@ -14,6 +9,8 @@ import { auth } from 'firebase-admin';
 import dbConnect from '@/lib/db/db';
 import QuestModel, { QuestType, QuestPriority, QuestState } from '@/lib/models/server/quest';
 import UserModel from '@/lib/models/server/user';
+
+jest.mock('@/lib/services/xp', () => ({ XPService: { awardXP: jest.fn().mockResolvedValue(null) } }));
 
 // Mock dependencies
 jest.mock('next/headers', () => ({
@@ -32,6 +29,7 @@ jest.mock('@/lib/db/db');
 jest.mock('@/lib/models/server/quest', () => ({
   __esModule: true,
   default: {
+    findOne: jest.fn(),
     findOneAndUpdate: jest.fn(),
     findOneAndDelete: jest.fn(),
   },
@@ -119,7 +117,8 @@ describe('/api/quests/[questId] - PUT', () => {
       verifySessionCookie: jest.fn().mockResolvedValue({ uid: 'firebase-uid-123' }),
     } as any);
     
-    mockDbConnect.mockResolvedValue(undefined);
+    mockDbConnect.mockResolvedValue({ conn: null });
+    (mockQuestModel as any).findOne.mockResolvedValue(mockQuest);
     mockUserModel.findOne = jest.fn().mockResolvedValue(mockUser);
   });
 
@@ -345,7 +344,8 @@ describe('/api/quests/[questId] - DELETE', () => {
       verifySessionCookie: jest.fn().mockResolvedValue({ uid: 'firebase-uid-123' }),
     } as any);
     
-    mockDbConnect.mockResolvedValue(undefined);
+    mockDbConnect.mockResolvedValue({ conn: null });
+    (mockQuestModel as any).findOne.mockResolvedValue(mockQuest);
     mockUserModel.findOne = jest.fn().mockResolvedValue(mockUser);
   });
 

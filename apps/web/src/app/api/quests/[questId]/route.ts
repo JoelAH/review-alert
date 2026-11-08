@@ -175,7 +175,7 @@ export async function PUT(
         }
 
         if (xpAction) {
-          xpResult = await XPService.awardXP(user._id.toString(), xpAction, {
+          xpResult = await XPService.awardXP(user.uid, xpAction, {
             questId: quest._id.toString(),
             questTitle: quest.title,
             questType: quest.type,

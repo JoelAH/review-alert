@@ -1,11 +1,30 @@
 import mongoose from 'mongoose';
 
-export const connectDB = async function (dbConn: any, DB_URI: string) {
-    if (dbConn == null) {
-        dbConn = mongoose.connect(DB_URI, {
-            serverSelectionTimeoutMS: 5000
-        }).then(() => mongoose);
-        await dbConn;
+let connection: Promise<typeof mongoose> | null = null;
+let connected = false;
+
+export async function connectDB(uri: string | undefined = process.env.DB_URI) {
+    if (!uri) throw new Error('Please define the DB_URI environment variable.');
+
+    if (connected && mongoose.connection.readyState === 0) {
+        connection = null;
+        connected = false;
     }
-    return dbConn;
-};
+    if (!connection) {
+        connection = mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 }).then(db => {
+            connected = true;
+            return db;
+        });
+    }
+
+    const attempt = connection;
+    try {
+        return await attempt;
+    } catch (error) {
+        if (connection === attempt) {
+            connection = null;
+            connected = false;
+        }
+        throw error;
+    }
+}

@@ -2,11 +2,7 @@
  * @jest-environment node
  */
 
-// Polyfills for Node.js environment
-import { TextEncoder, TextDecoder } from 'util';
-global.TextEncoder = TextEncoder;
-global.TextDecoder = TextDecoder;
-
+import { Types } from 'mongoose';
 import { NextRequest } from 'next/server';
 import { GET } from '../route';
 import { cookies } from 'next/headers';
@@ -14,6 +10,12 @@ import { auth } from 'firebase-admin';
 import dbConnect from '@/lib/db/db';
 import ReviewModel, { ReviewSentiment, ReviewQuest, ReviewPriority } from '@/lib/models/server/review';
 import UserModel from '@/lib/models/server/user';
+
+jest.mock('@/lib/services/xp', () => ({ XPService: { awardXP: jest.fn() } }));
+jest.mock('@/lib/middleware/rateLimit', () => ({
+  rateLimit: jest.fn(() => ({ success: true, remaining: 99 })),
+  getRateLimitIdentifier: jest.fn(() => 'test-user'),
+}));
 
 // Mock dependencies
 jest.mock('next/headers', () => ({
@@ -35,10 +37,12 @@ jest.mock('@/lib/models/server/review', () => ({
   default: {
     find: jest.fn(),
     countDocuments: jest.fn(),
+    aggregate: jest.fn(),
   },
   ReviewSentiment: {
     POSITIVE: 'POSITIVE',
     NEGATIVE: 'NEGATIVE',
+    NEUTRAL: 'NEUTRAL',
   },
   ReviewQuest: {
     BUG: 'BUG',
@@ -79,20 +83,20 @@ const mockUser = {
   name: 'Test User',
   apps: [
     {
-      _id: 'app1',
-      appId: 'app1',
+      _id: '507f1f77bcf86cd799439001',
+      appId: '507f1f77bcf86cd799439001',
       url: 'https://play.google.com/store/apps/details?id=com.example.app1',
       store: 'GooglePlay',
     },
     {
-      _id: 'app2',
-      appId: 'app2',
+      _id: '507f1f77bcf86cd799439002',
+      appId: '507f1f77bcf86cd799439002',
       url: 'https://apps.apple.com/app/example-app/id123456789',
       store: 'AppleStore',
     },
     {
-      _id: 'app3',
-      appId: 'app3',
+      _id: '507f1f77bcf86cd799439003',
+      appId: '507f1f77bcf86cd799439003',
       url: 'https://chrome.google.com/webstore/detail/example-extension/abcdefghijklmnop',
       store: 'ChromeExt',
     },
@@ -103,7 +107,7 @@ const mockReviews = [
   {
     _id: 'review1',
     user: 'user123',
-    appId: 'app1',
+    appId: '507f1f77bcf86cd799439001',
     name: 'John Doe',
     comment: 'Great app! Love the new features.',
     date: new Date('2024-01-15'),
@@ -115,7 +119,7 @@ const mockReviews = [
   {
     _id: 'review2',
     user: 'user123',
-    appId: 'app2',
+    appId: '507f1f77bcf86cd799439002',
     name: 'Jane Smith',
     comment: 'App crashes frequently. Please fix.',
     date: new Date('2024-01-14'),
@@ -127,7 +131,7 @@ const mockReviews = [
   {
     _id: 'review3',
     user: 'user123',
-    appId: 'app3',
+    appId: '507f1f77bcf86cd799439003',
     name: 'Bob Johnson',
     comment: 'Extension works well but could use more features.',
     date: new Date('2024-01-13'),
@@ -151,14 +155,21 @@ describe('/api/reviews', () => {
       verifySessionCookie: jest.fn().mockResolvedValue({ uid: 'firebase-uid-123' }),
     } as any);
     
-    mockDbConnect.mockResolvedValue(undefined);
+    mockDbConnect.mockResolvedValue({ conn: null });
     mockUserModel.findOne.mockResolvedValue(mockUser);
     mockReviewModel.countDocuments.mockResolvedValue(3);
+    (mockReviewModel as any).aggregate.mockResolvedValue([{
+      positiveReviews: 2, negativeReviews: 1, neutralReviews: 0,
+      bugReviews: 1, featureRequestReviews: 1, otherReviews: 1,
+      uiReviews: 0, performanceReviews: 0, pricingReviews: 0, onboardingReviews: 0,
+      reviewsByApp: mockReviews.map(review => review.appId),
+    }]);
     mockReviewModel.find.mockReturnValue({
       sort: jest.fn().mockReturnThis(),
       skip: jest.fn().mockReturnThis(),
       limit: jest.fn().mockReturnThis(),
-      lean: jest.fn().mockResolvedValue(mockReviews),
+      lean: jest.fn().mockReturnThis(),
+      hint: jest.fn().mockResolvedValue(mockReviews),
     } as any);
   });
 
@@ -173,7 +184,7 @@ describe('/api/reviews', () => {
       const data = await response.json();
 
       expect(response.status).toBe(401);
-      expect(data.error).toBe('Unauthorized - No session cookie');
+      expect(data.error).toBe('Unauthorized');
     });
 
     it('returns 401 when session cookie is invalid', async () => {
@@ -186,7 +197,7 @@ describe('/api/reviews', () => {
       const data = await response.json();
 
       expect(response.status).toBe(401);
-      expect(data.error).toBe('Unauthorized - Invalid session');
+      expect(data.error).toBe('Authentication failed');
     });
 
     it('successfully authenticates with valid session cookie', async () => {
@@ -200,14 +211,14 @@ describe('/api/reviews', () => {
 
   describe('Database Connection', () => {
     it('returns 503 when database connection fails', async () => {
-      mockDbConnect.mockRejectedValue(new Error('Database connection failed'));
+      mockDbConnect.mockRejectedValue(Object.assign(new Error('Database connection failed'), { name: 'MongoNetworkError' }));
 
       const request = new NextRequest('http://localhost:3000/api/reviews');
       const response = await GET(request);
       const data = await response.json();
 
       expect(response.status).toBe(503);
-      expect(data.error).toBe('Database connection failed');
+      expect(data.error).toBe('Database service temporarily unavailable');
     });
   });
 
@@ -231,7 +242,7 @@ describe('/api/reviews', () => {
       const data = await response.json();
 
       expect(response.status).toBe(500);
-      expect(data.error).toBe('Error fetching user data');
+      expect(data.error).toBe('Database operation failed');
     });
   });
 
@@ -242,7 +253,7 @@ describe('/api/reviews', () => {
       const data = await response.json();
 
       expect(response.status).toBe(400);
-      expect(data.error).toBe('Invalid pagination parameters. Page and limit must be positive integers.');
+      expect(data.error).toBe('Parameter must be at least 1');
     });
 
     it('validates limit parameter', async () => {
@@ -251,15 +262,13 @@ describe('/api/reviews', () => {
       const data = await response.json();
 
       expect(response.status).toBe(400);
-      expect(data.error).toBe('Invalid pagination parameters. Page and limit must be positive integers.');
+      expect(data.error).toBe('Parameter must be at least 1');
     });
 
-    it('caps limit at 100', async () => {
-      const request = new NextRequest('http://localhost:3000/api/reviews?limit=200');
-      const response = await GET(request);
-
-      expect(response.status).toBe(200);
-      expect(mockReviewModel.find().limit).toHaveBeenCalledWith(100);
+    it('rejects a limit above 100', async () => {
+      const response = await GET(new NextRequest('http://localhost:3000/api/reviews?limit=200'));
+      expect(response.status).toBe(400);
+      expect(mockReviewModel.find).not.toHaveBeenCalled();
     });
 
     it('validates platform parameter', async () => {
@@ -268,7 +277,7 @@ describe('/api/reviews', () => {
       const data = await response.json();
 
       expect(response.status).toBe(400);
-      expect(data.error).toBe('Invalid platform. Must be one of: GooglePlay, AppleStore, ChromeExt');
+      expect(data.error).toBe('Invalid platform parameter');
     });
 
     it('validates rating parameter', async () => {
@@ -286,7 +295,7 @@ describe('/api/reviews', () => {
       const data = await response.json();
 
       expect(response.status).toBe(400);
-      expect(data.error).toBe('Invalid sentiment. Must be one of: POSITIVE, NEGATIVE');
+      expect(data.error).toBe('Invalid sentiment. Must be one of: POSITIVE, NEGATIVE, NEUTRAL');
     });
 
     it('validates quest parameter', async () => {
@@ -300,6 +309,22 @@ describe('/api/reviews', () => {
   });
 
   describe('Filtering', () => {
+    it('returns no evidence for another owner’s app without querying reviews', async () => {
+      const response = await GET(new NextRequest('http://localhost:3000/api/reviews?appId=507f1f77bcf86cd799439099'));
+      expect(response.status).toBe(200);
+      expect((await response.json()).reviews).toEqual([]);
+      expect(mockReviewModel.find).not.toHaveBeenCalled();
+      expect(mockReviewModel.countDocuments).not.toHaveBeenCalled();
+    });
+
+    it('ignores a caller-supplied user identity and uses the verified session owner', async () => {
+      await GET(new NextRequest('http://localhost:3000/api/reviews?user=another-owner'));
+      expect(mockReviewModel.find).toHaveBeenCalledWith({ user: mockUser._id });
+      expect((mockReviewModel as any).aggregate).toHaveBeenCalledWith(expect.arrayContaining([
+        { $match: { user: mockUser._id } },
+      ]));
+    });
+
     it('filters by platform correctly', async () => {
       const request = new NextRequest('http://localhost:3000/api/reviews?platform=GooglePlay');
       const response = await GET(request);
@@ -307,7 +332,7 @@ describe('/api/reviews', () => {
       expect(response.status).toBe(200);
       expect(mockReviewModel.find).toHaveBeenCalledWith({
         user: mockUser._id,
-        appId: { $in: ['app1'] },
+        appId: { $in: [new Types.ObjectId('507f1f77bcf86cd799439001')] },
       });
     });
 
@@ -368,7 +393,7 @@ describe('/api/reviews', () => {
       expect(response.status).toBe(200);
       expect(mockReviewModel.find).toHaveBeenCalledWith({
         user: mockUser._id,
-        appId: { $in: ['app1'] },
+        appId: { $in: [new Types.ObjectId('507f1f77bcf86cd799439001')] },
         rating: 5,
         sentiment: 'POSITIVE',
       });
@@ -437,7 +462,8 @@ describe('/api/reviews', () => {
         sort: jest.fn().mockReturnThis(),
         skip: jest.fn().mockReturnThis(),
         limit: jest.fn().mockReturnThis(),
-        lean: jest.fn().mockResolvedValue(reviewsWithUnknownApp),
+        lean: jest.fn().mockReturnThis(),
+        hint: jest.fn().mockResolvedValue(reviewsWithUnknownApp),
       } as any);
 
       const request = new NextRequest('http://localhost:3000/api/reviews');
@@ -461,6 +487,7 @@ describe('/api/reviews', () => {
       expect(data.overview.sentimentBreakdown).toEqual({
         positive: 2,
         negative: 1,
+        neutral: 0,
       });
     });
 
@@ -486,29 +513,20 @@ describe('/api/reviews', () => {
       expect(data.overview.questBreakdown).toEqual({
         bug: 1,
         featureRequest: 1,
+        ui: 0, performance: 0, pricing: 0, onboarding: 0,
         other: 1,
       });
     });
 
     it('handles overview calculation errors gracefully', async () => {
-      // Mock the second find call (for overview) to fail
-      mockReviewModel.find
-        .mockReturnValueOnce({
-          sort: jest.fn().mockReturnThis(),
-          skip: jest.fn().mockReturnThis(),
-          limit: jest.fn().mockReturnThis(),
-          lean: jest.fn().mockResolvedValue(mockReviews),
-        } as any)
-        .mockReturnValueOnce({
-          lean: jest.fn().mockRejectedValue(new Error('Database error')),
-        } as any);
+      (mockReviewModel as any).aggregate.mockRejectedValue(new Error('Database error'));
 
       const request = new NextRequest('http://localhost:3000/api/reviews');
       const response = await GET(request);
       const data = await response.json();
 
       expect(response.status).toBe(500);
-      expect(data.error).toBe('Error calculating overview statistics');
+      expect(data.error).toBe('Database operation failed');
     });
   });
 
@@ -521,7 +539,7 @@ describe('/api/reviews', () => {
       const data = await response.json();
 
       expect(response.status).toBe(500);
-      expect(data.error).toBe('Error counting reviews');
+      expect(data.error).toBe('Database operation failed');
     });
 
     it('handles review fetching errors', async () => {
@@ -529,7 +547,8 @@ describe('/api/reviews', () => {
         sort: jest.fn().mockReturnThis(),
         skip: jest.fn().mockReturnThis(),
         limit: jest.fn().mockReturnThis(),
-        lean: jest.fn().mockRejectedValue(new Error('Database error')),
+        lean: jest.fn().mockReturnThis(),
+        hint: jest.fn().mockRejectedValue(new Error('Database error')),
       } as any);
 
       const request = new NextRequest('http://localhost:3000/api/reviews');
@@ -537,7 +556,7 @@ describe('/api/reviews', () => {
       const data = await response.json();
 
       expect(response.status).toBe(500);
-      expect(data.error).toBe('Error fetching reviews');
+      expect(data.error).toBe('Database operation failed');
     });
 
     it('handles unexpected errors gracefully', async () => {
@@ -550,7 +569,7 @@ describe('/api/reviews', () => {
       const data = await response.json();
 
       expect(response.status).toBe(500);
-      expect(data.error).toBe('Error fetching user data');
+      expect(data.error).toBe('Database operation failed');
     });
   });
 
@@ -560,7 +579,7 @@ describe('/api/reviews', () => {
       const response = await GET(request);
 
       expect(response.status).toBe(200);
-      expect(mockReviewModel.find().sort).toHaveBeenCalledWith({ date: -1 });
+      expect(mockReviewModel.find().sort).toHaveBeenCalledWith({ date: -1, _id: -1 });
     });
   });
 

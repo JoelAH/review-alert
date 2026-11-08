@@ -1,119 +1,58 @@
-/**
- * Integration tests for XP awarding in reviews API routes
- * Tests the integration between review operations and XP service
- */
-
+/** @jest-environment node */
+import { Types } from 'mongoose';
+import { NextRequest } from 'next/server';
+import { PUT } from '../route';
 import { XPService } from '@/lib/services/xp';
 import { XPAction } from '@/types/gamification';
+import UserModel from '@/lib/models/server/user';
+import ReviewModel from '@/lib/models/server/review';
 
-// Mock the XP service to verify it's called correctly
-jest.mock('@/lib/services/xp');
-const mockXPService = XPService as jest.Mocked<typeof XPService>;
+jest.mock('next/headers', () => ({ cookies: () => ({ get: () => ({ value: 'session' }) }) }));
+jest.mock('firebase-admin', () => ({ auth: () => ({ verifySessionCookie: async () => ({ uid: 'firebase-owner' }) }) }));
+jest.mock('@/lib/firebase/admin.config', () => ({ initAdminApp: jest.fn() }));
+jest.mock('@/lib/db/db', () => ({ __esModule: true, default: jest.fn().mockResolvedValue({}) }));
+jest.mock('@/lib/services/xp', () => ({ XPService: { awardXP: jest.fn() } }));
+jest.mock('@/lib/models/server/user', () => ({ __esModule: true, default: { findOne: jest.fn() } }));
+jest.mock('@/lib/models/server/review', () => ({ __esModule: true, default: { findOneAndUpdate: jest.fn() } }));
+jest.mock('@/lib/middleware/rateLimit', () => ({ rateLimit: () => ({ success: true, remaining: 49 }), getRateLimitIdentifier: () => 'test' }));
 
-describe('Reviews API XP Integration', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    
-    // Mock successful XP awarding
-    mockXPService.awardXP.mockResolvedValue({
-      xpAwarded: 8,
-      totalXP: 108,
-      levelUp: false,
-      badgesEarned: []
-    });
+const ownerId = '507f1f77bcf86cd799439011';
+const reviewId = '507f1f77bcf86cd799439012';
+const questId = '507f1f77bcf86cd799439013';
+const review = { _id: reviewId, user: ownerId, appId: '507f1f77bcf86cd799439014' };
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (UserModel.findOne as jest.Mock).mockResolvedValue({ _id: ownerId, uid: 'firebase-owner' });
+  (ReviewModel.findOneAndUpdate as jest.Mock).mockResolvedValue(review);
+  (XPService.awardXP as jest.Mock).mockResolvedValue(null);
+});
+
+it.each([questId, null])('links/unlinks a review and awards XP to the authenticated UID (quest %s)', async linkedQuest => {
+  const response = await PUT(new NextRequest('https://example.test/api/reviews', {
+    method: 'PUT', body: JSON.stringify({ reviewId, questId: linkedQuest, user: 'attacker' }),
+  }));
+  expect(response.status).toBe(200);
+  expect(ReviewModel.findOneAndUpdate).toHaveBeenCalledWith(
+    { _id: new Types.ObjectId(reviewId), user: ownerId },
+    { questId: linkedQuest ? new Types.ObjectId(linkedQuest) : null, updatedAt: expect.any(Date) },
+    { new: true, lean: true },
+  );
+  expect(XPService.awardXP).toHaveBeenCalledWith('firebase-owner', XPAction.REVIEW_INTERACTION, {
+    reviewId, questId: linkedQuest, action: linkedQuest ? 'linked_to_quest' : 'unlinked_from_quest',
   });
+});
 
-  describe('XP Service Integration', () => {
-    it('should have XP service available for review interactions', () => {
-      expect(XPService.awardXP).toBeDefined();
-      expect(typeof XPService.awardXP).toBe('function');
-    });
+it('does not award XP when a review belongs to another user or is missing', async () => {
+  (ReviewModel.findOneAndUpdate as jest.Mock).mockResolvedValue(null);
+  const response = await PUT(new NextRequest('https://example.test/api/reviews', { method: 'PUT', body: JSON.stringify({ reviewId }) }));
+  expect(response.status).toBe(404);
+  expect(XPService.awardXP).not.toHaveBeenCalled();
+});
 
-    it('should call XP service with correct parameters for review interaction', async () => {
-      const userId = 'user123';
-      const reviewData = {
-        reviewId: 'review123',
-        questId: 'quest123',
-        action: 'linked_to_quest'
-      };
-
-      await XPService.awardXP(userId, XPAction.REVIEW_INTERACTION, reviewData);
-
-      expect(mockXPService.awardXP).toHaveBeenCalledWith(
-        userId,
-        XPAction.REVIEW_INTERACTION,
-        reviewData
-      );
-    });
-
-    it('should handle XP service errors gracefully', async () => {
-      mockXPService.awardXP.mockRejectedValue(new Error('XP service error'));
-
-      // This should not throw - the API routes should catch and log the error
-      await expect(async () => {
-        try {
-          await XPService.awardXP('user123', XPAction.REVIEW_INTERACTION, {});
-        } catch (error) {
-          // API routes should catch this and continue
-          console.log('XP error caught:', error);
-        }
-      }).not.toThrow();
-    });
-
-    it('should return XP result when successful', async () => {
-      const expectedResult = {
-        xpAwarded: 8,
-        totalXP: 108,
-        levelUp: false,
-        badgesEarned: []
-      };
-
-      mockXPService.awardXP.mockResolvedValue(expectedResult);
-
-      const result = await XPService.awardXP('user123', XPAction.REVIEW_INTERACTION, {});
-
-      expect(result).toEqual(expectedResult);
-    });
-
-    it('should support REVIEW_INTERACTION action', () => {
-      expect(XPAction.REVIEW_INTERACTION).toBeDefined();
-      expect(XPAction.REVIEW_INTERACTION).toBe('REVIEW_INTERACTION');
-    });
-
-    it('should handle both linking and unlinking actions', async () => {
-      // Test linking to quest
-      await XPService.awardXP('user123', XPAction.REVIEW_INTERACTION, {
-        reviewId: 'review123',
-        questId: 'quest123',
-        action: 'linked_to_quest'
-      });
-
-      expect(mockXPService.awardXP).toHaveBeenCalledWith(
-        'user123',
-        XPAction.REVIEW_INTERACTION,
-        {
-          reviewId: 'review123',
-          questId: 'quest123',
-          action: 'linked_to_quest'
-        }
-      );
-
-      // Test unlinking from quest
-      await XPService.awardXP('user123', XPAction.REVIEW_INTERACTION, {
-        reviewId: 'review123',
-        questId: null,
-        action: 'unlinked_from_quest'
-      });
-
-      expect(mockXPService.awardXP).toHaveBeenCalledWith(
-        'user123',
-        XPAction.REVIEW_INTERACTION,
-        {
-          reviewId: 'review123',
-          questId: null,
-          action: 'unlinked_from_quest'
-        }
-      );
-    });
-  });
+it('rejects malformed identifiers before issuing a database update', async () => {
+  const response = await PUT(new NextRequest('https://example.test/api/reviews', { method: 'PUT', body: '{"reviewId":"not-an-objectid"}' }));
+  expect(response.status).toBe(400);
+  expect(ReviewModel.findOneAndUpdate).not.toHaveBeenCalled();
+  expect(XPService.awardXP).not.toHaveBeenCalled();
 });

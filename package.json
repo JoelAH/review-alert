@@ -14,6 +14,7 @@
     "lint": "npm run lint --workspace @appreviewquest/web",
     "test": "npm run test:web",
     "test:web": "npm run test --workspace @appreviewquest/web --",
-    "test:api": "npm run test --workspace @appreviewquest/api --"
+    "test:api": "npm run test --workspace @appreviewquest/api --",
+    "test:baseline": "npm run test:api -- --silent && npm run test:web -- --runInBand --silent --watch=false src/app/api/reviews src/app/api/quests src/lib/db/__tests__/db.test.ts src/lib/models/__tests__/review.contract.test.ts"
   }
 }

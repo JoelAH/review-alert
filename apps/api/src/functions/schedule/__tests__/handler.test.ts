@@ -1,0 +1,38 @@
+jest.mock('@libs/utilities/db', () => ({ connectDB: jest.fn() }));
+jest.mock('../process', () => ({ processApps: jest.fn() }));
+const { connectDB } = require('@libs/utilities/db');
+const { processApps } = require('../process');
+const { main } = require('../handler');
+
+describe('scheduled Lambda invocation', () => {
+  beforeEach(() => {
+    connectDB.mockReset().mockResolvedValue({});
+    processApps.mockReset().mockResolvedValue(undefined);
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  it('uses the second argument as context and waits for the DB before processing', async () => {
+    const context = { callbackWaitsForEmptyEventLoop: true };
+    const event = Object.freeze({ source: 'aws.events' });
+    await main(event, context);
+    expect(context.callbackWaitsForEmptyEventLoop).toBe(false);
+    expect(connectDB).toHaveBeenCalledWith();
+    expect(processApps).toHaveBeenCalledTimes(1);
+    expect(connectDB.mock.invocationCallOrder[0]).toBeLessThan(processApps.mock.invocationCallOrder[0]);
+  });
+
+  it('propagates DB errors to AWS without starting processing or logging secrets', async () => {
+    const error = new Error('mongodb://secret-host/credentials');
+    connectDB.mockRejectedValue(error);
+    await expect(main({}, {})).rejects.toBe(error);
+    expect(processApps).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledWith('Scheduled review processing failed');
+  });
+
+  it('propagates processing failures for AWS failure reporting/retries', async () => {
+    processApps.mockRejectedValue(new Error('collector unavailable'));
+    await expect(main({}, {})).rejects.toThrow('collector unavailable');
+  });
+});
+
+export {};

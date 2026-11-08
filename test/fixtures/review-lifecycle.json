@@ -1,0 +1,17 @@
+{
+  "owner": { "_id": "507f1f77bcf86cd799439011", "uid": "firebase-synthetic-owner" },
+  "app": { "_id": "507f1f77bcf86cd799439012", "appId": "example.synthetic.app", "store": "GooglePlay" },
+  "review": {
+    "_id": "507f1f77bcf86cd799439013",
+    "user": "507f1f77bcf86cd799439011",
+    "appId": "507f1f77bcf86cd799439012",
+    "name": "Synthetic reviewer",
+    "comment": "The app freezes after login.",
+    "date": "2026-11-08T10:00:00.000Z",
+    "rating": 1,
+    "sentiment": "NEGATIVE",
+    "quest": "BUG",
+    "priority": "HIGH",
+    "summary": "Login freezes the application."
+  }
+}

@@ -4,10 +4,11 @@
   "description": "AppReviewQuest AWS Lambda API and background processing",
   "main": "serverless.ts",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "jest --runInBand",
     "invoke": "sls invoke local -f ${npm_config_func} --path src/functions/${npm_config_func}/mock.json",
     "dev": "serverless offline start",
-    "package": "serverless package"
+    "package": "serverless package",
+    "test:watch": "jest --watch"
   },
   "engines": {
     "node": ">=22.0.0"
@@ -39,7 +40,9 @@
     "serverless-offline": "^8.8.1",
     "ts-node": "^10.4.0",
     "tsconfig-paths": "^3.9.0",
-    "typescript": "^5.5.0"
+    "typescript": "^5.5.0",
+    "jest": "30.0.5",
+    "@types/jest": "30.0.0"
   },
   "author": "The serverless webpack authors (https://github.com/elastic-coders/serverless-webpack)",
   "license": "MIT",

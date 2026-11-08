@@ -43,12 +43,13 @@ The monorepo migration preserves local environment files without printing or cha
 npm run build:web
 npm run build:api
 npm run lint
+npm run test:baseline
 npm run test:web -- --runInBand --watch=false
 ```
 
 `build:api` packages the existing Serverless configuration; it does **not deploy**. Serverless variable resolution/plugins can still require configured environment values or AWS access. Generated artifacts can contain resolved configuration and are ignored by Git; do not publish them as documentation.
 
-Backend `test:api` deliberately retains the old placeholder failure until Feature 02 introduces real tests. Existing web test failures are tracked in the implementation plan and feature record; a passing subset is not a full-suite guarantee.
+`test:baseline` runs the backend characterization tests and the focused review/quest/database contract suites introduced in Feature 02. `test:api` uses Jest with the existing esbuild compiler and mocked network boundaries. Existing wider web test failures are tracked in the feature record; a passing focused baseline is not a full-suite guarantee. Unit tests override service credentials and reject unmocked outgoing network connections.
 
 ## Independent deployments
 

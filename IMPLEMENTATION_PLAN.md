@@ -20,8 +20,8 @@ Last updated: 2026-11-08
 
 | Feature | Status | Deliverable |
 | --- | --- | --- |
-| 01 — Monorepo foundation | Complete locally; awaiting owner review | npm workspaces; web/API source organization; local build and packaging checks |
-| 02 — Existing classifier and regression baseline | Planned | Reliable backend and relevant web tests; documented review lifecycle |
+| 01 — Monorepo foundation | Complete; owner advanced to Feature 02 | npm workspaces; web/API source organization; local build and packaging checks |
+| 02 — Existing classifier and regression baseline | Complete locally; awaiting owner review | Reliable backend and relevant web tests; documented review lifecycle |
 | 03 — LangChain classification and safeguards | Planned | Validated structured outputs; safe provider adapter; usage accounting |
 | 04 — LangSmith tracing and initial evaluation | Planned | Redacted traces, repeatable labeled fixtures, comparison commands |
 | 05 — Reliable review ingestion and embeddings | Planned | Source identity, idempotent ingestion, incremental embedding pipeline |
@@ -138,16 +138,18 @@ The backend verifies forwarded Firebase sessions independently. Queued work cont
 
 **Dependencies:** Feature 01. **Affected areas:** API classifier/collectors/DB helpers; web review/quest tests and server services.
 
-- [ ] Explain the existing lifecycle using one representative review.
-- [ ] Add backend Jest tests with mocked providers and isolated test configuration.
-- [ ] Repair relevant web test environments, stale route expectations, mocks, and open handles.
-- [ ] Characterize classifier categories, summaries, empty input, malformed output, and provider failure behavior.
-- [ ] Add authorization and schema contract fixtures covering both apps.
-- [ ] Correct connection caching, scheduled invocation shape, and UID/ObjectId contracts where required by the baseline.
+- [x] Explain the existing lifecycle using one representative review.
+- [x] Add backend Jest tests with mocked providers and isolated test configuration.
+- [x] Repair relevant web test environments, stale route expectations, mocks, and open handles.
+- [x] Characterize classifier categories, summaries, empty input, malformed output, and provider failure behavior.
+- [x] Add authorization and schema contract fixtures covering both apps.
+- [x] Correct connection caching, scheduled invocation shape, and UID/ObjectId contracts where required by the baseline.
 
 **Security / cost:** Tests must never default to production DBs, scraper APIs, email, or paid model calls.
 
 **Acceptance:** Relevant tests are reliable and existing contracts are documented; no unrelated gamification rewrite. **Complexity:** Medium. **Rollback:** Revert isolated corrections; retain characterization fixtures.
+
+**Completion record:** [Feature 02 walkthrough and verification](docs/FEATURE_02_CLASSIFIER_BASELINE.md). `npm run test:baseline` passes 136 tests across 13 suites; the wider web suite remains red outside the focused baseline. Both builds and backend type checking passed. Three TODO assertions cover deferred validation/ID safety/summary schema work; no live model calls, infrastructure updates, or customer data changes occurred. Feature 03 has not started.
 
 ## Feature 03 — LangChain classification and safeguards
 
@@ -159,6 +161,7 @@ The backend verifies forwarded Firebase sessions independently. Queued work cont
 - [ ] Preserve the `classifyReviews` contract and taxonomy; keep classification as a plain structured-output operation, not a graph.
 - [ ] Replace the retired model with an evaluated OpenAI candidate; default candidate is GPT-6 Luna using Responses API, bounded outputs, and no hosted built-in tools.
 - [ ] Require enum/schema validity, one accepted result per submitted ID, and tenant/app/batch-scoped database updates.
+- [ ] Align the frontend summary schema/type contract with the existing backend output; turn Feature 02's pending contract assertions into passing checks.
 - [ ] Add bounded token batches, timeouts, total retry limits, and safe pending/failed analysis states.
 - [ ] Introduce durable per-user, per-tenant, and global usage reservations; make dollar/token ceilings configurable rather than assuming the superseded budget.
 - [ ] Retain Serverless v3; override generated Lambda runtimes to Node 22, set esbuild target, and reject packages containing any Node 20 function.

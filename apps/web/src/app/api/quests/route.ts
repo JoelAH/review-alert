@@ -363,7 +363,7 @@ export async function POST(request: NextRequest) {
     // Award XP for quest creation
     let xpResult = null;
     try {
-      xpResult = await XPService.awardXP(user._id.toString(), XPAction.QUEST_CREATED, {
+      xpResult = await XPService.awardXP(user.uid, XPAction.QUEST_CREATED, {
         questId: savedQuest._id.toString(),
         questTitle: savedQuest.title,
         questType: savedQuest.type
