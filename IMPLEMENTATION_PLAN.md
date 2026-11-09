@@ -1,6 +1,6 @@
 # AppReviewQuest — Feature-by-Feature Implementation Plan
 
-Last updated: 2026-11-08
+Last updated: 2026-11-09
 
 ## Working agreement
 
@@ -22,8 +22,8 @@ Last updated: 2026-11-08
 | --- | --- | --- |
 | 01 — Monorepo foundation | Complete; owner advanced to Feature 02 | npm workspaces; web/API source organization; local build and packaging checks |
 | 02 — Existing classifier and regression baseline | Complete; owner advanced to Feature 03 | Reliable backend and relevant web tests; documented review lifecycle |
-| 03 — LangChain classification and safeguards | Complete locally; awaiting owner review and live rollout checks | Validated structured outputs; safe provider adapter; usage accounting |
-| 04 — LangSmith tracing and initial evaluation | Planned | Redacted traces, repeatable labeled fixtures, comparison commands |
+| 03 — LangChain classification and safeguards | Complete locally; owner advanced to Feature 04; live rollout checks pending | Validated structured outputs; safe provider adapter; usage accounting |
+| 04 — LangSmith tracing and initial evaluation | Implemented locally; owner review, independent labels, and live verification pending | Metadata-only traces, synthetic seed fixtures, scoring/comparison commands |
 | 05 — Reliable review ingestion and embeddings | Planned | Source identity, idempotent ingestion, incremental embedding pipeline |
 | 06 — Atlas semantic review search | Planned | Real tenant-filtered vector retrieval and optional lexical fusion |
 | 07 — Document ingestion and embeddings | Planned | Private PDF/TXT/Markdown uploads, extraction, chunking, revision/deletion lifecycle |
@@ -178,14 +178,20 @@ The backend verifies forwarded Firebase sessions independently. Queued work cont
 
 **Dependencies:** Feature 03. **Affected areas:** Tracing adapter, classification fixtures, evaluation scripts.
 
-- [ ] Add LangSmith with separate development/production projects and controlled trace ingestion.
-- [ ] Hide production inputs/outputs; allowlist metadata and sanitize provider errors before export.
-- [ ] Record execution ID, pseudonymous tenant reference, model/prompt version, tokens, cost estimate, retries, and latency.
-- [ ] Start with 70 labeled reviews across all categories, ambiguity, sentiment, and multilingual examples.
-- [ ] Add deterministic schema/ID checks and classification metrics; use paid model evaluations only explicitly within an evaluation allowance.
-- [ ] Flush traces before Lambda exit; keep local auditing independent of LangSmith availability.
+- [x] Add LangSmith with separate development/production project names and controlled trace ingestion; no account projects were created remotely.
+- [x] Hide inputs/outputs; allowlist metadata and replace provider errors with safe codes before export.
+- [x] Record execution ID, pseudonymous tenant reference, model/prompt/schema versions, tokens, estimated known cost, retries, and latency.
+- [x] Start with 70 synthetic seed reviews across all categories, ambiguity, sentiment, and English/Spanish examples, with proposed labels.
+- [ ] Independently review the proposed labels; do not claim synthetic labels are human-reviewed ground truth.
+- [x] Add deterministic schema/ID checks and classification metrics, report comparison, and separately enabled token-bounded live evaluation.
+- [x] Await explicit trace ingestion before returning; keep safe local audit logs independent of LangSmith availability.
+- [ ] Verify a real development-account trace and benchmark live model quality/latency before enabling production classification.
 
 **Acceptance:** One safe trace and a repeatable versioned evaluation report. Initial targets: sentiment macro-F1 >= .90, category macro-F1 >= .80, priority agreement >= .80, schema/ID validity 100%; explain small-sample limits. **Complexity:** Small/medium. **Rollback:** Disable export; keep local accounting and fixtures.
+
+**Local implementation record:** [Feature 04 walkthrough](docs/FEATURE_04_LANGSMITH_EVALUATION.md). Metadata-only SDK requests are verified against fake HTTP; an offline oracle smoke report validates the scoring harness, not model quality. The focused baseline passes 205 tests across 24 suites; API type checking and Node 22 packaging pass. No deployment, real trace upload, live inference, or new paid infrastructure. Hosted LangSmith datasets/experiments have not been created. Classification and trace export remain off by default; independent label review and real-service verification remain pending. Feature 05 has not started.
+
+**Owner-requested addition:** Persist minimal terminal classification summaries in `ai_runs`, separate from quota accounting. Include server-derived tenant ownership, safe statuses/errors, versions, attempts/retries, known usage/cost, and timestamps; exclude review content and raw errors. Retain 30 days via existing scheduled cleanup. Writes are best effort and must not replace future durable agent-action auditing. Updated focused baseline: 217 tests across 25 suites; API type checking, Node 22 packaging, and offline evaluation smoke pass. No production data or infrastructure changes.
 
 ## Feature 05 — Reliable review ingestion and embeddings
 

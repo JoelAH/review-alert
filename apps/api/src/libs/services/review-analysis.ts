@@ -1,6 +1,6 @@
 import { Types } from 'mongoose';
 import { ReviewModel } from '@libs/models/review';
-import { AIError, safeAIError } from '@libs/ai/errors';
+import { AIError, safeAIError, analysisFailureStatus } from '@libs/ai/errors';
 import { validateInputs, validateResults } from '@libs/ai/classification-schema';
 import type { AIContext, ReviewInput } from '@libs/ai/classification-schema';
 import { classifyReviews } from './classify';
@@ -37,7 +37,7 @@ export async function analyzeReviews(reviews: CollectedReview[], context: AICont
       appId: { $in: context.appIds.map(id => new Types.ObjectId(id)) },
       // Never downgrade a result already persisted before a later storage failure.
       analysisStatus: { $ne: 'classified' },
-    }, { $set: { analysisStatus: ['AI_DISABLED', 'AI_QUOTA_EXCEEDED', 'AI_USAGE_UNAVAILABLE', 'AI_TIME_BUDGET'].includes(code) ? 'deferred' : 'failed', analysisErrorCode: code } });
+    }, { $set: { analysisStatus: analysisFailureStatus(code), analysisErrorCode: code } });
     } catch { throw new AIError('AI_PERSISTENCE_FAILED'); }
     throw error instanceof AIError ? error : new AIError(code);
   }

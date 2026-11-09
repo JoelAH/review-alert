@@ -42,6 +42,13 @@ const serverlessConfiguration: AWS = {
       AI_MONTHLY_GLOBAL_USD_LIMIT: '${env:AI_MONTHLY_GLOBAL_USD_LIMIT, ""}',
       LANGSMITH_TRACING: 'false',
       LANGCHAIN_TRACING_V2: 'false',
+      AI_TRACE_EXPORT_ENABLED: '${env:AI_TRACE_EXPORT_ENABLED, "false"}',
+      AI_TRACE_ENVIRONMENT: '${env:AI_TRACE_ENVIRONMENT, "development"}',
+      AI_TRACE_REGION: '${env:AI_TRACE_REGION, "us"}',
+      AI_TRACE_SAMPLE_RATE: '${env:AI_TRACE_SAMPLE_RATE, "0.1"}',
+      AI_TRACE_HASH_KEY: '${env:AI_TRACE_HASH_KEY, ""}',
+      LANGSMITH_API_KEY: '${env:LANGSMITH_API_KEY, ""}',
+      LANGSMITH_WORKSPACE_ID: '${env:LANGSMITH_WORKSPACE_ID, ""}',
     }
   },
   // import the function via paths

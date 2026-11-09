@@ -3,6 +3,7 @@
   "compilerOptions": {
     "lib": ["ES2022"],
     "moduleResolution": "node",
+    "module": "CommonJS",
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "removeComments": true,
