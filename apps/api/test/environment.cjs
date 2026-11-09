@@ -12,3 +12,4 @@ process.env.AI_MONTHLY_TENANT_TOKEN_LIMIT = '500000';
 process.env.AI_MONTHLY_USER_TOKEN_LIMIT = '500000';
 process.env.LANGSMITH_TRACING = 'false';
 process.env.LANGCHAIN_TRACING_V2 = 'false';
+process.env.AI_TRACE_EXPORT_ENABLED = 'false';

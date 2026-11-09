@@ -12,3 +12,7 @@ export class AIError extends Error {
 export function safeAIError(error: unknown): AIErrorCode {
   return error instanceof AIError ? error.code : 'AI_PROVIDER_FAILED';
 }
+
+export function analysisFailureStatus(code: AIErrorCode): 'deferred' | 'failed' {
+  return ['AI_DISABLED', 'AI_QUOTA_EXCEEDED', 'AI_USAGE_UNAVAILABLE', 'AI_TIME_BUDGET'].includes(code) ? 'deferred' : 'failed';
+}

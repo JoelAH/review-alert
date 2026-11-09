@@ -2,8 +2,10 @@ const mockInvoke = jest.fn();
 const mockReserve = jest.fn();
 const mockSettle = jest.fn();
 const mockCancel = jest.fn();
+const mockSaveRun = jest.fn();
 jest.mock('@libs/ai/provider', () => ({ invokeClassification: mockInvoke }));
 jest.mock('@libs/ai/usage', () => ({ reserveUsage: mockReserve, settleUsage: mockSettle, cancelUsage: mockCancel }));
+jest.mock('@libs/ai/run-history', () => ({ saveClassificationRun: mockSaveRun }));
 const { classifyReviews } = require('../classify');
 
 const review = { id: '507f1f77bcf86cd799439011', text: 'The app freezes after login.' };
@@ -19,12 +21,14 @@ describe('validated LangChain classification service', () => {
     mockReserve.mockReset().mockResolvedValue({ id: 'reservation' });
     mockSettle.mockReset().mockResolvedValue(undefined);
     mockCancel.mockReset().mockResolvedValue(undefined);
+    mockSaveRun.mockReset().mockResolvedValue(true);
   });
 
   it('does not create a model call or reservation for an empty batch', async () => {
     await expect(classifyReviews([], context)).resolves.toEqual([]);
     expect(mockInvoke).not.toHaveBeenCalled();
     expect(mockReserve).not.toHaveBeenCalled();
+    expect(mockSaveRun).not.toHaveBeenCalled();
   });
 
   it('preserves the result contract, passes untrusted review data, and settles reported usage', async () => {
@@ -67,11 +71,14 @@ describe('validated LangChain classification service', () => {
   it('fails closed without a trusted server context', async () => {
     await expect(classifyReviews([review], undefined)).rejects.toThrow('AI_INVALID_INPUT');
     expect(mockInvoke).not.toHaveBeenCalled();
+    expect(mockSaveRun).not.toHaveBeenCalled();
   });
 
   it('requires the enable flag, owner allowlist, and configured monthly ceilings', async () => {
     process.env.AI_CLASSIFICATION_ENABLED = 'false';
     await expect(classifyReviews([review], context)).rejects.toThrow('AI_DISABLED');
+    expect(mockSaveRun).toHaveBeenCalledWith(expect.objectContaining({ tenantId: context.tenantId,
+      errorCode: 'AI_DISABLED', reviewCount: 1, attempts: 0, inputTokens: 0, outputTokens: 0 }));
     process.env.AI_CLASSIFICATION_ENABLED = 'true';
     await expect(classifyReviews([review], { ...context, actorUid: 'other-owner' })).rejects.toThrow('AI_DISABLED');
     delete process.env.AI_MONTHLY_GLOBAL_TOKEN_LIMIT;
@@ -92,7 +99,9 @@ describe('validated LangChain classification service', () => {
   });
 
   it('cancels admission if slow quota storage consumes the remaining execution time', async () => {
-    jest.spyOn(Date, 'now').mockReturnValueOnce(1000).mockReturnValueOnce(50000);
+    let now = 1000;
+    jest.spyOn(Date, 'now').mockImplementation(() => now);
+    mockReserve.mockImplementationOnce(async () => { now = 50000; return { id: 'reservation' }; });
     await expect(classifyReviews([review], { ...context, deadlineAt: 60000 })).rejects.toThrow('AI_TIME_BUDGET');
     expect(mockCancel).toHaveBeenCalledWith({ id: 'reservation' });
     expect(mockInvoke).not.toHaveBeenCalled();
