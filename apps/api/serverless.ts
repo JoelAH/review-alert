@@ -13,6 +13,8 @@ const serverlessConfiguration: AWS = {
     name: 'aws',
     region: 'us-east-1',
     stage: "${opt:stage, 'dev'}",
+    // v3's schema predates nodejs22.x. resources.extensions overrides the actual
+    // CloudFormation runtime; the package assertion rejects any uncovered function.
     runtime: 'nodejs20.x',
     deploymentBucket: {
       name: 'review-alert-deployment-${self:provider.stage}',
@@ -26,19 +28,39 @@ const serverlessConfiguration: AWS = {
     environment: {
       AWS_NODEJS_CONNECTION_REUSE_ENABLED: '1',
       NODE_OPTIONS: '--enable-source-maps --stack-trace-limit=1000',
-      DB_URI: '${env:DB_URI}'
+      DB_URI: '${env:DB_URI}',
+      OPENAI_API_KEY: '${env:OPENAI_API_KEY, ""}',
+      EMAIL_URL: '${env:EMAIL_URL, ""}',
+      EMAIL_API_KEY: '${env:EMAIL_API_KEY, ""}',
+      AI_CLASSIFICATION_ENABLED: '${env:AI_CLASSIFICATION_ENABLED, "false"}',
+      AI_CLASSIFICATION_MODEL: '${env:AI_CLASSIFICATION_MODEL, "gpt-6-luna"}',
+      AI_OWNER_UIDS: '${env:AI_OWNER_UIDS, ""}',
+      AI_MONTHLY_GLOBAL_TOKEN_LIMIT: '${env:AI_MONTHLY_GLOBAL_TOKEN_LIMIT, ""}',
+      AI_MONTHLY_TENANT_TOKEN_LIMIT: '${env:AI_MONTHLY_TENANT_TOKEN_LIMIT, ""}',
+      AI_MONTHLY_USER_TOKEN_LIMIT: '${env:AI_MONTHLY_USER_TOKEN_LIMIT, ""}',
+      AI_MONTHLY_REQUEST_LIMIT: '${env:AI_MONTHLY_REQUEST_LIMIT, "1000"}',
+      AI_MONTHLY_GLOBAL_USD_LIMIT: '${env:AI_MONTHLY_GLOBAL_USD_LIMIT, ""}',
+      LANGSMITH_TRACING: 'false',
+      LANGCHAIN_TRACING_V2: 'false',
     }
   },
   // import the function via paths
   functions: { updateReviews, scheduleReviews },
+  resources: {
+    extensions: {
+      UpdateReviewsLambdaFunction: { Properties: { Runtime: 'nodejs22.x' } },
+      ScheduleReviewsLambdaFunction: { Properties: { Runtime: 'nodejs22.x' } },
+    },
+  },
   package: { individually: true },
   custom: {
+    dotenv: { include: [] }, // Only explicitly declared variables enter Lambda.
     esbuild: {
       bundle: true,
       minify: false,
       sourcemap: true,
       exclude: [],
-      target: 'node20',
+      target: 'node22',
       define: { 'require.resolve': undefined },
       platform: 'node',
       concurrency: 10,

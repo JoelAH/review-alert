@@ -1,5 +1,6 @@
 jest.mock('@libs/utilities/db', () => ({ connectDB: jest.fn() }));
 jest.mock('../process', () => ({ processApps: jest.fn() }));
+jest.mock('@libs/ai/usage', () => ({ pruneUsage: jest.fn().mockResolvedValue(undefined) }));
 const { connectDB } = require('@libs/utilities/db');
 const { processApps } = require('../process');
 const { main } = require('../handler');
@@ -32,6 +33,14 @@ describe('scheduled Lambda invocation', () => {
   it('propagates processing failures for AWS failure reporting/retries', async () => {
     processApps.mockRejectedValue(new Error('collector unavailable'));
     await expect(main({}, {})).rejects.toThrow('collector unavailable');
+  });
+
+  it('does not block collection if optional expired-usage cleanup fails', async () => {
+    const { pruneUsage } = require('@libs/ai/usage');
+    pruneUsage.mockRejectedValueOnce(new Error('cleanup unavailable'));
+    await expect(main({}, {})).resolves.toBeUndefined();
+    expect(processApps).toHaveBeenCalledTimes(1);
+    expect(console.error).toHaveBeenCalledWith('Usage cleanup failed');
   });
 });
 

@@ -11,7 +11,7 @@ Last updated: 2026-11-08
 - Keep configurable quotas, token budgets, bounded retries, and concurrency limits even though AI calls have a separate budget.
 - Reuse MongoDB, AWS, Firebase, the existing frontend host, and the email service. No automatic paid upgrades or new cloud providers.
 - Use a **monorepo** with separate web and Lambda deployments. Next.js owns the UI, session cookies, and lightweight request forwarding. Lambdas own heavy backend work, AI analysis, ingestion, orchestration, and eventually authoritative business operations.
-- Keep Serverless Framework v3 for now. Plan verified CloudFormation runtime overrides for Node.js 22 before new Lambda deployments.
+- Keep Serverless Framework v3 for now. Feature 03 verifies CloudFormation runtime overrides for Node.js 22 before new Lambda deployments.
 - Start AI rollout with an owner-account allowlist, then opt-in Pro tenants. Do not change Free entitlements incidentally.
 - Production traces must exclude review/document bodies, credentials, and personal information. Authorized redacted excerpts may go to the model provider.
 - No production deployment, infrastructure migration, data backfill, or model call is implied by a local refactor.
@@ -21,8 +21,8 @@ Last updated: 2026-11-08
 | Feature | Status | Deliverable |
 | --- | --- | --- |
 | 01 — Monorepo foundation | Complete; owner advanced to Feature 02 | npm workspaces; web/API source organization; local build and packaging checks |
-| 02 — Existing classifier and regression baseline | Complete locally; awaiting owner review | Reliable backend and relevant web tests; documented review lifecycle |
-| 03 — LangChain classification and safeguards | Planned | Validated structured outputs; safe provider adapter; usage accounting |
+| 02 — Existing classifier and regression baseline | Complete; owner advanced to Feature 03 | Reliable backend and relevant web tests; documented review lifecycle |
+| 03 — LangChain classification and safeguards | Complete locally; awaiting owner review and live rollout checks | Validated structured outputs; safe provider adapter; usage accounting |
 | 04 — LangSmith tracing and initial evaluation | Planned | Redacted traces, repeatable labeled fixtures, comparison commands |
 | 05 — Reliable review ingestion and embeddings | Planned | Source identity, idempotent ingestion, incremental embedding pipeline |
 | 06 — Atlas semantic review search | Planned | Real tenant-filtered vector retrieval and optional lexical fusion |
@@ -149,7 +149,7 @@ The backend verifies forwarded Firebase sessions independently. Queued work cont
 
 **Acceptance:** Relevant tests are reliable and existing contracts are documented; no unrelated gamification rewrite. **Complexity:** Medium. **Rollback:** Revert isolated corrections; retain characterization fixtures.
 
-**Completion record:** [Feature 02 walkthrough and verification](docs/FEATURE_02_CLASSIFIER_BASELINE.md). `npm run test:baseline` passes 136 tests across 13 suites; the wider web suite remains red outside the focused baseline. Both builds and backend type checking passed. Three TODO assertions cover deferred validation/ID safety/summary schema work; no live model calls, infrastructure updates, or customer data changes occurred. Feature 03 has not started.
+**Completion record:** [Feature 02 walkthrough and verification](docs/FEATURE_02_CLASSIFIER_BASELINE.md). At that checkpoint, `npm run test:baseline` passed 136 tests across 13 suites; the wider web suite remained red outside the focused baseline. Both builds and backend type checking passed. Three TODO assertions covered deferred validation/ID safety/summary schema work; Feature 03 now resolves them. No live model calls, infrastructure updates, or customer data changes occurred.
 
 ## Feature 03 — LangChain classification and safeguards
 
@@ -157,18 +157,20 @@ The backend verifies forwarded Firebase sessions independently. Queued work cont
 
 **Dependencies:** Feature 02. **Affected areas:** API `ai` and `security` modules, existing classifier, backend contracts.
 
-- [ ] Add exact compatible LangChain/core/OpenAI/Zod dependencies only now.
-- [ ] Preserve the `classifyReviews` contract and taxonomy; keep classification as a plain structured-output operation, not a graph.
-- [ ] Replace the retired model with an evaluated OpenAI candidate; default candidate is GPT-6 Luna using Responses API, bounded outputs, and no hosted built-in tools.
-- [ ] Require enum/schema validity, one accepted result per submitted ID, and tenant/app/batch-scoped database updates.
-- [ ] Align the frontend summary schema/type contract with the existing backend output; turn Feature 02's pending contract assertions into passing checks.
-- [ ] Add bounded token batches, timeouts, total retry limits, and safe pending/failed analysis states.
-- [ ] Introduce durable per-user, per-tenant, and global usage reservations; make dollar/token ceilings configurable rather than assuming the superseded budget.
-- [ ] Retain Serverless v3; override generated Lambda runtimes to Node 22, set esbuild target, and reject packages containing any Node 20 function.
+- [x] Add exact compatible LangChain/core/OpenAI/Zod dependencies only now.
+- [x] Preserve the classification result contract and taxonomy; require server-derived identity context in the internal classifier, keeping it a plain structured-output operation.
+- [x] Configure GPT-6 Luna as the replacement candidate using Responses API, bounded outputs, and no hosted tools. SDK request compatibility is tested; live quality/account-access evaluation remains a Feature 04 rollout gate.
+- [x] Require enum/schema validity, one accepted result per submitted ID, and tenant/app/batch-scoped database updates.
+- [x] Align the frontend summary schema/type contract with the existing backend output; turn Feature 02's pending contract assertions into passing checks.
+- [x] Add bounded token batches, timeouts, total retry limits, and pending/failed/deferred analysis states.
+- [x] Introduce durable per-user, per-tenant, and global usage reservations; make dollar/token ceilings configurable rather than assuming the superseded budget.
+- [x] Retain Serverless v3; override generated Lambda runtimes to Node 22, set esbuild target, and reject packages containing another runtime.
 
 **Security / tests:** Foreign IDs, invalid enums, duplicate/missing output IDs, oversized batches, provider failures, quota races, and secret-free errors.
 
-**Acceptance:** Validated classification preserves public behavior and stays within configured limits. **Complexity:** Medium. **Rollback:** Disable the new adapter; queue unclassified reviews or use another evaluated configuration. Do not restore a retired model blindly.
+**Acceptance:** Validated classification preserves result fields and enforces configured admission limits. Manual ingestion additionally requires a verified Firebase session; API-key-only callers must migrate. **Complexity:** Medium. **Rollback:** Disable classification while preserving collected reviews with deferred status. Automatic replay arrives in Feature 05; do not restore a retired model blindly.
+
+**Completion record:** [Feature 03 implementation and learning guide](docs/FEATURE_03_LANGCHAIN_CLASSIFICATION.md). Focused baseline: 189 passing tests across 22 suites, with no TODOs; API type check, web build, clean offline lockfile install, Node 22 packaging, both packaged-handler imports, and manual invalid-body rejection passed. No deployment, live model call, production data change, or new hosting service. Classification remains disabled by default. Live model evaluation and real MongoDB quota integration checks are required before rollout. Feature 04 has not started.
 
 ## Feature 04 — LangSmith tracing and initial evaluation
 

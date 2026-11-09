@@ -9,6 +9,8 @@ import { checkAuth } from "@/lib/services/middleware";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Types } from "mongoose";
+import { cookies } from 'next/headers';
+import CONSTANTS from '@/lib/constants';
 
 
 const URL_TEST = /https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{2,256}\.[a-z]{2,4}\b([-a-zA-Z0-9@:%_\+.~#?&//=]*)/;
@@ -157,11 +159,12 @@ export async function onSaveApp(_prevState: any, formData: FormData): Promise<an
                 }),
                 headers: {
                     "Content-Type": "application/json",
+                    "Authorization": `Bearer ${cookies().get(CONSTANTS.sessionCookieName)?.value || ''}`,
                     "x-api-key": process.env.BACKEND_API_KEY || ''
                 },
                 cache: 'no-store'
             }
-        ).catch(e => console.log(`Failed to trigger review update`, JSON.stringify(e)));
+        ).catch(() => console.error('Failed to trigger review update'));
     }
 
     revalidatePath('/', 'layout');

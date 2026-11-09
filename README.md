@@ -29,11 +29,13 @@ The web application keeps its existing development port, **8000**. To run the ex
 npm run dev:api
 ```
 
-The emulator runs the existing handlers, which may call MongoDB, app stores, OpenAI, or email depending on the request. Only start/invoke it with deliberately configured development credentials. Serverless v3's emulator does not establish compatibility with a future Lambda runtime upgrade.
+The emulator runs the existing handlers, which may call MongoDB, app stores, OpenAI, or email depending on the request. Only start/invoke it with deliberately configured development credentials. Packaging checks and handler smoke tests cover the Node.js 22 artifacts; the emulator alone does not establish deployment compatibility.
 
 ### Environment configuration
 
 Keep web environment variables in `apps/web/.env.local` (the migrated local `.env` also works). Keep backend variables in `apps/api/.env`. Never put secrets in root shared packages or commit environment files.
+
+The backend example is [apps/api/.env.example](apps/api/.env.example). Classification is disabled by default and requires an owner UID allowlist plus explicit monthly token limits. Manual ingestion now verifies the web Firebase session and app ownership in Lambda. Before enabling or deploying, follow the configuration and rollout checks in [Feature 03](docs/FEATURE_03_LANGCHAIN_CLASSIFICATION.md).
 
 The monorepo migration preserves local environment files without printing or changing their values. The existing frontend/backend READMEs are retained in their app directories for historical context; their template/deployment guidance may be outdated. Follow this root README for workspace commands.
 
@@ -49,7 +51,7 @@ npm run test:web -- --runInBand --watch=false
 
 `build:api` packages the existing Serverless configuration; it does **not deploy**. Serverless variable resolution/plugins can still require configured environment values or AWS access. Generated artifacts can contain resolved configuration and are ignored by Git; do not publish them as documentation.
 
-`test:baseline` runs the backend characterization tests and the focused review/quest/database contract suites introduced in Feature 02. `test:api` uses Jest with the existing esbuild compiler and mocked network boundaries. Existing wider web test failures are tracked in the feature record; a passing focused baseline is not a full-suite guarantee. Unit tests override service credentials and reject unmocked outgoing network connections.
+`test:baseline` runs all backend tests and the focused web review/quest/database/authentication contract suites. `test:api` uses Jest with the existing esbuild compiler and mocked network boundaries. Existing wider web test failures are tracked in the feature records; a passing focused baseline is not a full-suite guarantee. Unit tests override service credentials and reject unmocked outgoing network connections.
 
 ## Independent deployments
 
@@ -57,7 +59,7 @@ Moving to one Git repository does not combine the runtimes:
 
 - **Web:** the frontend provider must use the monorepo, install dependencies from the root lockfile, and build `@appreviewquest/web`. If a provider exposes a project root setting, select `apps/web` and enable access to the workspace root/shared packages. Exact provider configuration must be verified before deployment.
 - **API:** run the existing Serverless v3 CLI in `apps/api`, with the intended stage and credentials, as a separate deployment. The service name, API routes, deployment-bucket naming, region, and schedule are unchanged by this migration.
-- The legacy Lambda configuration still targets Node 20. Node 22 overrides and package assertions are explicitly scheduled in Feature 03; do not redeploy the legacy runtime as part of Feature 01.
+- Serverless v3 retains a Node 20 schema placeholder, with CloudFormation overrides generating **Node 22 for both Lambdas**. Packaging rejects artifacts containing another Lambda runtime. The manual function has a 28-second timeout; the scheduled function retains 900 seconds.
 - Changes to shared packages must trigger checks for both consuming apps.
 
 No provider settings, production environment variables, infrastructure, or data are changed automatically by local setup. See [Feature 01 notes](docs/FEATURE_01_MONOREPO.md) before a future deployment.

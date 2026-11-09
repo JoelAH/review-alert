@@ -51,6 +51,9 @@ export const ReviewSchema = new Schema({
     index: true
   },
   questId: { type: Schema.Types.ObjectId, ref: 'Quest', required: false, index: true },
+  summary: { type: String, required: false },
+  analysisStatus: { type: String, enum: ['pending', 'classified', 'failed', 'deferred'], required: false },
+  analysisErrorCode: { type: String, required: false },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
 });
@@ -76,6 +79,9 @@ export type Review = {
   sentiment?: ReviewSentiment;
   quest?: ReviewQuest;
   priority?: ReviewPriority;
+  summary?: string;
+  analysisStatus?: 'pending' | 'classified' | 'failed' | 'deferred';
+  analysisErrorCode?: string;
   questId?: string; // ObjectId as string, optional reference to created quest
   createdAt?: Date;
   updatedAt?: Date;

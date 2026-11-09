@@ -18,4 +18,7 @@ it('keeps browser and server classification vocabularies compatible', () => {
   expect(ClientPriority).toEqual(ReviewPriority);
 });
 
-it.todo('declares and preserves backend-generated summaries in the web schema and client type');
+it('preserves backend-generated summaries through the web schema and formatter', () => {
+  const review = new ReviewModel(fixture.review);
+  expect(formatReview(review).summary).toBe(fixture.review.summary);
+});

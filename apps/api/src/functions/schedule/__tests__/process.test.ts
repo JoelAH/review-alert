@@ -3,11 +3,12 @@ const mockReviews = jest.fn();
 const mockFindUsers = jest.fn();
 const mockSubscription = jest.fn();
 const mockReviewModel = Object.assign(jest.fn(), {
-  find: jest.fn(), findOne: jest.fn(), updateOne: jest.fn(),
+  find: jest.fn(), findOneAndUpdate: jest.fn(), updateMany: jest.fn(),
 });
 const mockAudit = jest.fn();
 
-jest.mock('openai', () => ({ __esModule: true, default: jest.fn(() => ({ chat: { completions: { create: mockCreate } } })) }));
+jest.mock('@libs/ai/provider', () => ({ invokeClassification: mockCreate }));
+jest.mock('@libs/ai/usage', () => ({ reserveUsage: jest.fn().mockResolvedValue({}), settleUsage: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('google-play-scraper', () => ({ __esModule: true, default: { reviews: mockReviews, sort: { NEWEST: 'newest' } } }));
 jest.mock('app-store-scraper', () => ({ __esModule: true, default: { reviews: jest.fn(), sort: { RECENT: 'recent' } } }));
 jest.mock('axios', () => ({ __esModule: true, default: { get: jest.fn() } }));
@@ -39,10 +40,10 @@ describe('scheduled review lifecycle with real classification/persistence orches
       saved = { ...data, _id: reviewId, save: jest.fn().mockResolvedValue(undefined) };
       return saved;
     });
-    mockReviewModel.findOne.mockImplementation(async () => saved);
-    mockReviewModel.updateOne.mockResolvedValue({ modifiedCount: 1 });
+    mockReviewModel.findOneAndUpdate.mockImplementation(async (_filter: any, update: any) => Object.assign(saved, update.$set));
+    mockReviewModel.updateMany.mockResolvedValue({ modifiedCount: 1 });
     mockAudit.mockResolvedValue({});
-    mockCreate.mockReset().mockResolvedValue({ choices: [{ message: { content: JSON.stringify({ results: [classification] }) } }] });
+    mockCreate.mockReset().mockResolvedValue({ parsed: { results: [classification] }, usage: { inputTokens: 100, outputTokens: 20 } });
     (global.fetch as jest.Mock).mockResolvedValue({ ok: true });
   });
 
@@ -53,11 +54,12 @@ describe('scheduled review lifecycle with real classification/persistence orches
     expect(mockReviews).toHaveBeenCalledWith({ appId: 'test.app', sort: 'newest', num: 10 });
     expect(saved).toEqual(expect.objectContaining({ user: userId, appId, name: sourceReview.userName, comment: sourceReview.text, rating: 1 }));
     expect(saved.save).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(mockCreate.mock.calls[0][0].messages[1].content)).toEqual([{ id: reviewId.toString(), text: sourceReview.text }]);
+    expect(JSON.parse(mockCreate.mock.calls[0][0][1].content)).toEqual([{ id: reviewId.toString(), text: sourceReview.text }]);
     expect(saved.save.mock.invocationCallOrder[0]).toBeLessThan(mockCreate.mock.invocationCallOrder[0]);
-    expect(mockReviewModel.updateOne).toHaveBeenCalledWith(
-      expect.objectContaining({ _id: reviewId }),
-      { sentiment: 'NEGATIVE', priority: 'HIGH', quest: 'BUG', summary: classification.summary },
+    expect(mockReviewModel.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: reviewId, user: userId, appId },
+      expect.objectContaining({ $set: expect.objectContaining({ sentiment: 'NEGATIVE', priority: 'HIGH', quest: 'BUG', summary: classification.summary, analysisStatus: 'classified' }) }),
+      { new: true, runValidators: true },
     );
     expect(mockAudit).toHaveBeenCalledWith(expect.objectContaining({ event: 'REVIEW_CREATED', user: userId, appId }));
     expect(mockAudit).toHaveBeenCalledWith(expect.objectContaining({ event: 'REVIEW_CLASSIFIED', user: userId }));
@@ -81,7 +83,7 @@ describe('scheduled review lifecycle with real classification/persistence orches
     mockCreate.mockRejectedValue(new Error('provider unavailable'));
     await expect(processApps()).resolves.toBeUndefined();
     expect(saved.save).toHaveBeenCalledTimes(1);
-    expect(mockReviewModel.updateOne).not.toHaveBeenCalled();
+    expect(mockReviewModel.findOneAndUpdate).not.toHaveBeenCalled();
     expect(global.fetch).not.toHaveBeenCalled();
     expect(mockAudit).toHaveBeenCalledWith(expect.objectContaining({
       user: userId, event: 'REVIEW_CLASSIFICATION_FAILED', status: 'ERROR', meta: { reviewIds: [reviewId.toString()] },

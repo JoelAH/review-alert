@@ -6,14 +6,14 @@ import gplay from "google-play-scraper";
 import appStoreScraper from 'app-store-scraper';
 import { parse } from 'node-html-parser';
 import axios from 'axios';
-import { classifyReviews } from "@libs/services/classify";
+import { analyzeReviews, CollectedReview } from '@libs/services/review-analysis';
+import { safeAIError } from '@libs/ai/errors';
 import { AuditLogModel } from "@libs/models/audit-log";
-import { Types } from "mongoose";
 
 const EMAIL_URL = process.env["EMAIL_URL"];
 const EMAIL_API_KEY = process.env["EMAIL_API_KEY"];
 
-export async function processApps(): Promise<void> {
+export async function processApps(deadlineAt?: number): Promise<void> {
     const processed = { apps: 0, users: 0 };
     const users = await UserModel.find({});
     for (const user of users) {
@@ -21,7 +21,7 @@ export async function processApps(): Promise<void> {
         const isPro = subscription?.status === "active" 
             || (subscription?.status === "cancelled" && !!subscription.expiresAt && new Date(subscription.expiresAt) > new Date());
         const apps = isPro ? user.apps : user.apps.slice(0, 1);
-        const newReviews: { id: string; text: string; }[] = [];
+        const newReviews: CollectedReview[] = [];
         for (const app of apps) {
             let reviews: { name: string, rating: number, date: Date, comment: string }[] = [];
             switch (app.store) {
@@ -47,10 +47,11 @@ export async function processApps(): Promise<void> {
                         comment: review.comment,
                         date: review.date,
                         rating: review.rating,
+                        analysisStatus: 'pending',
                         createdAt: new Date()
                     });
                     await newReview.save();
-                    newReviews.push({ id: newReview._id.toString(), text: review.comment });
+                    newReviews.push({ id: newReview._id.toString(), text: review.comment, appId: app._id.toString() });
 
                     await AuditLogModel.create({
                         user: user._id,
@@ -59,7 +60,7 @@ export async function processApps(): Promise<void> {
                         event: 'REVIEW_CREATED',
                         status: 'SUCCESS',
                         message: `New review saved from ${app.store}`,
-                        meta: { store: app.store, rating: review.rating, reviewer: review.name }
+                        meta: { store: app.store, rating: review.rating }
                     });
                 }
             }
@@ -67,43 +68,27 @@ export async function processApps(): Promise<void> {
         }
 
         try {
-            const classifieds = await classifyReviews(newReviews);
-            for (const classified of classifieds) {
-                const classifiedReview = await ReviewModel.findOne(
-                    { _id: new Types.ObjectId(classified.id) }
-                );
-
-                await ReviewModel.updateOne(
-                    { _id: new Types.ObjectId(classified.id) },
-                    {
-                        sentiment: classified.sentiment,
-                        priority: classified.priority,
-                        quest: classified.category,
-                        summary: classified.summary
-                    }
-                );
-                if (classifiedReview) {
-                    await sendNotification(user.email, { name: classifiedReview.name, date: classifiedReview.date, score: classifiedReview.rating, text: classifiedReview.comment, sentiment: classified.sentiment, priority: classified.priority, quest: classified.category });
-                }
-                
-                await AuditLogModel.create({
-                    user: user._id,
-                    reviewId: new Types.ObjectId(classified.id),
-                    event: 'REVIEW_CLASSIFIED',
-                    status: 'SUCCESS',
-                    message: `Classified as ${classified.sentiment} / ${classified.category} / ${classified.priority}`,
-                    meta: { sentiment: classified.sentiment, category: classified.category, priority: classified.priority, summary: classified.summary }
+            for (let offset = 0; offset < newReviews.length; offset += 100) {
+                const analyzed = await analyzeReviews(newReviews.slice(offset, offset + 100), {
+                    tenantId: user._id.toString(), actorUid: user.uid,
+                    appIds: apps.map(app => app._id.toString()), deadlineAt,
                 });
+                for (const review of analyzed) {
+                    await sendNotification(user.email, { name: review.name, date: review.date, score: review.rating,
+                        text: review.comment, sentiment: review.sentiment, priority: review.priority, quest: review.quest });
+                    await AuditLogModel.create({
+                        user: user._id, reviewId: review._id, appId: review.appId,
+                        event: 'REVIEW_CLASSIFIED', status: 'SUCCESS',
+                        meta: { sentiment: review.sentiment, category: review.quest, priority: review.priority },
+                    });
+                }
             }
-        } catch (e) {
-            console.log(`Classification failed for user ${user._id}:`, e);
-
+        } catch (error) {
+            const code = safeAIError(error);
+            console.error('review_analysis_failed', { code });
             await AuditLogModel.create({
-                user: user._id,
-                event: 'REVIEW_CLASSIFICATION_FAILED',
-                status: 'ERROR',
-                message: e instanceof Error ? e.message : String(e),
-                meta: { reviewIds: newReviews.map(r => r.id) }
+                user: user._id, event: 'REVIEW_CLASSIFICATION_FAILED', status: 'ERROR',
+                message: code, meta: { reviewIds: newReviews.map(r => r.id) },
             });
         }
         processed.users++

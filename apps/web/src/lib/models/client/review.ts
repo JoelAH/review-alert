@@ -32,6 +32,9 @@ export interface Review {
   sentiment: ReviewSentiment;
   quest?: ReviewQuest;
   priority?: ReviewPriority;
+  summary?: string;
+  analysisStatus?: 'pending' | 'classified' | 'failed' | 'deferred';
+  analysisErrorCode?: string;
   questId?: string; // Quest ObjectId as string, optional reference to created quest
   createdAt?: Date | string;
   updatedAt?: Date | string;
