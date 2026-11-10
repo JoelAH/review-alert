@@ -1,0 +1,9 @@
+{
+  "name": "@appreviewquest/embedding-benchmark",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": { "compare": "node compare.mjs" },
+  "devDependencies": { "@huggingface/transformers": "4.3.2" }
+}

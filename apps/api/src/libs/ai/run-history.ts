@@ -1,12 +1,14 @@
 import { AIRunModel } from '../models/ai-run';
 import { analysisFailureStatus, AIErrorCode } from './errors';
 import { CLASSIFICATION_PROMPT_VERSION, CLASSIFICATION_SCHEMA_VERSION } from './versions';
+import { EMBEDDING_PROFILE } from '../ingestion/identity';
 
 export const AI_RUN_RETENTION_DAYS = 30;
 type RunSummary = {
   executionId: string;
   tenantId: string;
   model?: string;
+  operation?: 'review.classification' | 'review.embedding';
   reviewCount: number;
   attempts: number;
   retries: number;
@@ -30,11 +32,11 @@ export async function saveClassificationRun(run: RunSummary): Promise<boolean> {
   try {
     await AIRunModel.updateOne({ _id: run.executionId, tenantId: run.tenantId }, { $setOnInsert: {
       tenantId: run.tenantId,
-      operation: 'review.classification',
+      operation: run.operation || 'review.classification',
       status: run.errorCode ? analysisFailureStatus(run.errorCode) : 'completed',
       ...(run.model ? { model: run.model } : {}),
-      promptVersion: CLASSIFICATION_PROMPT_VERSION,
-      schemaVersion: CLASSIFICATION_SCHEMA_VERSION,
+      promptVersion: run.operation === 'review.embedding' ? EMBEDDING_PROFILE.pipelineVersion : CLASSIFICATION_PROMPT_VERSION,
+      schemaVersion: run.operation === 'review.embedding' ? 'embedding-response-v1' : CLASSIFICATION_SCHEMA_VERSION,
       reviewCount: run.reviewCount,
       attempts: run.attempts,
       retries: run.retries,

@@ -33,6 +33,11 @@ export interface Review {
   quest?: ReviewQuest;
   priority?: ReviewPriority;
   summary?: string;
+  sourceStore?: string;
+  sourceReviewId?: string;
+  sourceUrl?: string;
+  sourceUpdatedAt?: Date | string;
+  appVersion?: string;
   analysisStatus?: 'pending' | 'classified' | 'failed' | 'deferred';
   analysisErrorCode?: string;
   questId?: string; // Quest ObjectId as string, optional reference to created quest

@@ -32,6 +32,7 @@ it('stores an allowlisted tenant-owned summary, excluding content and arbitrary 
 
 it.each([
   ['AI_DISABLED', 'deferred'], ['AI_QUOTA_EXCEEDED', 'deferred'], ['AI_USAGE_UNAVAILABLE', 'deferred'],
+  ['AI_CAPACITY_LIMIT', 'deferred'],
   ['AI_TIME_BUDGET', 'deferred'], ['AI_INVALID_OUTPUT', 'failed'], ['AI_PROVIDER_FAILED', 'failed'],
 ] as const)('records %s as %s', async (code, status) => {
   await saveClassificationRun({ ...run, errorCode: code as AIErrorCode });

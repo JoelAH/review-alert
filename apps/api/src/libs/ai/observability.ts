@@ -4,25 +4,32 @@ import type { RunCreate } from 'langsmith/schemas';
 import type { AIContext } from './classification-schema';
 import type { ClassificationConfig } from './config';
 import type { ModelUsage } from './usage';
-import { safeAIError, AIErrorCode } from './errors';
+import { safeAIError, AIErrorCode, AIError } from './errors';
 import { CLASSIFICATION_PROMPT_VERSION, CLASSIFICATION_SCHEMA_VERSION } from './versions';
 import { saveClassificationRun } from './run-history';
+import { EMBEDDING_PROFILE, PROFILE_ID } from '../ingestion/identity';
 
 type AttemptResult = { usage?: ModelUsage };
 const dotted = (time: number, id: string) => new Date(time).toISOString().replace(/[-:.]/g, '') + id;
 
 // No messages, review IDs, summaries, raw errors, or arbitrary metadata enter this API.
 // Manual instrumentation deliberately leaves automatic LangChain tracing disabled.
-export async function observeClassification<T>(context: AIContext, count: number, config: ClassificationConfig,
-  work: (attempt: <R extends AttemptResult>(batchCount: number, retry: number, call: () => Promise<R>) => Promise<R>) => Promise<T>) {
+export async function observeModelOperation<T>(context: AIContext, count: number, config: Pick<ClassificationConfig, 'model'>,
+  work: (attempt: <R extends AttemptResult>(batchCount: number, retry: number, call: () => Promise<R>) => Promise<R>) => Promise<T>,
+  operation: 'review.classification' | 'review.embedding' = 'review.classification') {
   const id = randomUUID();
   const start = Date.now();
   const order = dotted(start, id);
   const children: RunCreate[] = [];
   let inputTokens = 0, outputTokens = 0, unknownUsageAttempts = 0;
   let errorCode: AIErrorCode | undefined;
+  const isEmbedding = operation === 'review.embedding';
+  const inputRate = isEmbedding ? 0.02 : 0.10;
+  const outputRate = isEmbedding ? 0 : 0.50;
   const base = { model: config.model, ls_provider: 'openai', ls_model_name: config.model,
-    prompt_version: CLASSIFICATION_PROMPT_VERSION, schema_version: CLASSIFICATION_SCHEMA_VERSION };
+    prompt_version: isEmbedding ? EMBEDDING_PROFILE.pipelineVersion : CLASSIFICATION_PROMPT_VERSION,
+    schema_version: isEmbedding ? 'embedding-response-v1' : CLASSIFICATION_SCHEMA_VERSION,
+    ...(isEmbedding ? { embedding_profile: PROFILE_ID } : {}) };
   const attempt = async <R extends AttemptResult>(batchCount: number, retry: number, call: () => Promise<R>): Promise<R> => {
     const attemptId = randomUUID();
     const at = Date.now();
@@ -39,27 +46,31 @@ export async function observeClassification<T>(context: AIContext, count: number
       if (usage) { inputTokens += usage.inputTokens; outputTokens += usage.outputTokens; }
       else unknownUsageAttempts++;
       children.push({ id: attemptId, trace_id: id, parent_run_id: id, dotted_order: `${order}.${dotted(at, attemptId)}`,
-        name: 'classification.model_attempt', run_type: 'llm', start_time: at, end_time: Date.now(),
+        name: isEmbedding ? 'embedding.model_attempt' : 'classification.model_attempt', run_type: isEmbedding ? 'embedding' : 'llm', start_time: at, end_time: Date.now(),
         inputs: {}, outputs: {}, ...(code ? { error: code } : {}),
         extra: { metadata: { ...base, batch_count: batchCount, retry, usage_known: !!usage,
           ...(usage ? { usage_metadata: { input_tokens: usage.inputTokens, output_tokens: usage.outputTokens,
             total_tokens: usage.inputTokens + usage.outputTokens,
-            input_cost: usage.inputTokens * 0.10 / 1000000, output_cost: usage.outputTokens * 0.50 / 1000000,
-            total_cost: (usage.inputTokens * 0.10 + usage.outputTokens * 0.50) / 1000000 } } : {}) } } });
+            input_cost: usage.inputTokens * inputRate / 1000000, output_cost: usage.outputTokens * outputRate / 1000000,
+            total_cost: (usage.inputTokens * inputRate + usage.outputTokens * outputRate) / 1000000 } } : {}) } } });
     }
   };
   try { return await work(attempt); }
-  catch (error) { errorCode = safeAIError(error); throw error; }
+  catch (error) {
+    errorCode = safeAIError(error);
+    if (error instanceof AIError) error.providerAttempts = children.length;
+    throw error;
+  }
   finally {
     const completedAt = Date.now();
     const metadata = { ...base, execution_id: id, review_count: count, attempts: children.length,
       latency_ms: completedAt - start, input_tokens: inputTokens, output_tokens: outputTokens,
       unknown_usage_attempts: unknownUsageAttempts,
-      estimated_known_cost_usd: (inputTokens * 0.10 + outputTokens * 0.50) / 1000000,
+      estimated_known_cost_usd: (inputTokens * inputRate + outputTokens * outputRate) / 1000000,
       ...(errorCode ? { error_code: errorCode } : {}) };
     // Always retain safe operational evidence in the existing Lambda log stream.
-    console.info('ai_classification', metadata);
-    await saveClassificationRun({ executionId: id, tenantId: context.tenantId, model: config.model,
+    console.info(isEmbedding ? 'ai_embedding' : 'ai_classification', metadata);
+    await saveClassificationRun({ executionId: id, tenantId: context.tenantId, model: config.model, operation,
       reviewCount: count, attempts: children.length,
       retries: children.filter(child => child.extra?.metadata?.retry > 0).length,
       inputTokens, outputTokens, unknownUsageAttempts,
@@ -88,7 +99,7 @@ export async function observeClassification<T>(context: AIContext, count: number
             });
             const tenantRef = createHmac('sha256', salt).update(context.tenantId).digest('hex');
             const project = `appreviewquest-${env}`;
-            const root: RunCreate = { id, trace_id: id, dotted_order: order, name: 'review.classification',
+            const root: RunCreate = { id, trace_id: id, dotted_order: order, name: operation,
               run_type: 'chain', start_time: start, end_time: Date.now(), inputs: {}, outputs: {},
               session_name: project, ...(errorCode ? { error: errorCode } : {}),
               extra: { metadata: { ...metadata, tenant_ref: tenantRef, environment: env } } };
@@ -104,4 +115,6 @@ export async function observeClassification<T>(context: AIContext, count: number
     }
   }
 }
+
+export const observeClassification = observeModelOperation;
 

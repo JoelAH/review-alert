@@ -58,6 +58,8 @@ npm run test:web -- --runInBand --watch=false
 
 Classification also saves compact tenant-owned summaries in MongoDB's `ai_runs`, with 30-day retention enforced by existing scheduled cleanup. This operational history is separate from the `ai_usage` quota ledger and contains no review text or model summaries.
 
+[Feature 05](docs/FEATURE_05_INGESTION_EMBEDDINGS.md) adds shared review ingestion, stable source identity, owner-scoped background jobs, and versioned review embeddings. Jobs, embeddings, backfills, and the administrative worker remain opt-in. The optional local-model benchmark is a separate dev workspace and requires explicit model download permission in its command. The guide covers scoped deployment installs and the isolated MongoDB integration test.
+
 ## Independent deployments
 
 Moving to one Git repository does not combine the runtimes:
