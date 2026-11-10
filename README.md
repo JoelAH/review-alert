@@ -60,6 +60,8 @@ Classification also saves compact tenant-owned summaries in MongoDB's `ai_runs`,
 
 [Feature 05](docs/FEATURE_05_INGESTION_EMBEDDINGS.md) adds shared review ingestion, stable source identity, owner-scoped background jobs, and versioned review embeddings. Jobs, embeddings, backfills, and the administrative worker remain opt-in. The optional local-model benchmark is a separate dev workspace and requires explicit model download permission in its command. The guide covers scoped deployment installs and the isolated MongoDB integration test.
 
+[Feature 06A](docs/FEATURE_06A_VECTOR_INDEX_SETUP.md) starts semantic search in a small step: `npm run search:setup` prints the proposed index JSON offline. `--check` is an explicitly configured read-only diagnostic. Neither command creates an index or calls OpenAI; retrieval and the search UI are later steps.
+
 ## Independent deployments
 
 Moving to one Git repository does not combine the runtimes:

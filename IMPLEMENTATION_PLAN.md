@@ -1,6 +1,6 @@
 # AppReviewQuest — Feature-by-Feature Implementation Plan
 
-Last updated: 2026-11-09
+Last updated: 2026-11-10
 
 ## Working agreement
 
@@ -24,8 +24,8 @@ Last updated: 2026-11-09
 | 02 — Existing classifier and regression baseline | Complete; owner advanced to Feature 03 | Reliable backend and relevant web tests; documented review lifecycle |
 | 03 — LangChain classification and safeguards | Complete locally; owner advanced to Feature 04; live rollout checks pending | Validated structured outputs; safe provider adapter; usage accounting |
 | 04 — LangSmith tracing and initial evaluation | Implemented locally; owner advanced to Feature 05; label/live checks pending | Metadata-only traces, synthetic seed fixtures, scoring/comparison commands |
-| 05 — Reliable review ingestion and embeddings | Implemented locally; owner review and development/Atlas rollout checks pending | Atomic source identity, leased jobs, versioned vectors, controlled backfill, local-model benchmark |
-| 06 — Atlas semantic review search | Planned | Real tenant-filtered vector retrieval and optional lexical fusion |
+| 05 — Reliable review ingestion and embeddings | Implemented locally; owner advanced to Feature 06; rollout checks pending | Atomic source identity, leased jobs, versioned vectors, controlled backfill, local-model benchmark |
+| 06 — Atlas semantic review search | In progress: 06A complete locally; live checks and retrieval pending | Index preparation first, then retrieval/API/UI as smaller learning steps |
 | 07 — Document ingestion and embeddings | Planned | Private PDF/TXT/Markdown uploads, extraction, chunking, revision/deletion lifecycle |
 | 08 — Ask Your Reviews | Planned | Combined review/document RAG, citations, exact statistics tools |
 | 09 — Secure investigator tools | Planned | Typed read/draft tools using authorized backend domain services |
@@ -224,6 +224,11 @@ The backend verifies forwarded Firebase sessions independently. Queued work cont
 
 **Dependencies:** Feature 05 and live Atlas verification. **Affected areas:** Retrieval service, vector index definitions, search API/UI.
 
+**Small-step agreement:** Complete and review 06A (index/diagnostics), then 06B (backend retrieval with an existing query vector), 06C (budgeted query embeddings/authenticated API), and 06D (UI/hybrid retrieval/evaluation, split further as needed). Do not implement all parts in one turn.
+
+- [x] 06A: Add the current-profile 512-D cosine index definition and required tenant/app/metadata filter fields, without creating an index.
+- [x] 06A: Add an explicitly configured read-only diagnostic, with offline definition output by default and unknown results when inspection is unavailable.
+
 - [ ] Verify actual tier/version, data/index size, search index availability, permissions, and network access before creating an index.
 - [ ] Implement a small native-driver retrieval layer exposed to LangChain; do not add a vector-store wrapper without a demonstrated need.
 - [ ] Create one vector index over evidence with 512-dimensional cosine vectors and tenant/app/source/profile/status/rating/category/date/version filters.
@@ -234,6 +239,8 @@ The backend verifies forwarded Firebase sessions independently. Queued work cont
 - [ ] Start with a 5,000-row global pilot ceiling; pause backfills at 70% DB capacity and optional evidence writes at 80%.
 
 **Tests / acceptance:** Real Atlas staging query for “freezes after login”; metadata and adversarial tenant tests; retrieval Recall@10 target >= .85 on 30 labeled queries; 100% ownership/revision correctness. **Complexity:** Medium. **Rollback:** Disable semantic mode; preserve existing feed/filter behavior.
+
+**06A record (2026-11-10):** [Index setup learning guide](docs/FEATURE_06A_VECTOR_INDEX_SETUP.md). Fourteen new tests; all 157 API tests, backend type checking, and offline definition output pass. No new packages, live database connection, index mutation, inference, deployment, API, or UI. Actual Atlas tier/space/slots remain unverified. Feature 06B has not started; Feature 06 as a whole is not complete.
 
 ## Feature 07 — Document ingestion and embeddings
 
