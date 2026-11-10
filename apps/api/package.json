@@ -9,7 +9,10 @@
     "dev": "serverless offline start",
     "package": "serverless package && node scripts/check-package.cjs",
     "test:watch": "jest --watch",
-    "eval:classification": "ts-node -r tsconfig-paths/register src/evaluation/cli.ts"
+    "eval:classification": "ts-node -r tsconfig-paths/register src/evaluation/cli.ts",
+    "backfill:reviews": "ts-node -r tsconfig-paths/register src/evaluation/backfill-cli.ts",
+    "test:integration:reviews": "ts-node -r tsconfig-paths/register src/evaluation/pipeline-integration.ts",
+    "work:reviews": "ts-node -r tsconfig-paths/register src/evaluation/review-worker-cli.ts"
   },
   "engines": {
     "node": ">=22.0.0"

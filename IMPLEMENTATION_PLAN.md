@@ -23,8 +23,8 @@ Last updated: 2026-11-09
 | 01 — Monorepo foundation | Complete; owner advanced to Feature 02 | npm workspaces; web/API source organization; local build and packaging checks |
 | 02 — Existing classifier and regression baseline | Complete; owner advanced to Feature 03 | Reliable backend and relevant web tests; documented review lifecycle |
 | 03 — LangChain classification and safeguards | Complete locally; owner advanced to Feature 04; live rollout checks pending | Validated structured outputs; safe provider adapter; usage accounting |
-| 04 — LangSmith tracing and initial evaluation | Implemented locally; owner review, independent labels, and live verification pending | Metadata-only traces, synthetic seed fixtures, scoring/comparison commands |
-| 05 — Reliable review ingestion and embeddings | Planned | Source identity, idempotent ingestion, incremental embedding pipeline |
+| 04 — LangSmith tracing and initial evaluation | Implemented locally; owner advanced to Feature 05; label/live checks pending | Metadata-only traces, synthetic seed fixtures, scoring/comparison commands |
+| 05 — Reliable review ingestion and embeddings | Implemented locally; owner review and development/Atlas rollout checks pending | Atomic source identity, leased jobs, versioned vectors, controlled backfill, local-model benchmark |
 | 06 — Atlas semantic review search | Planned | Real tenant-filtered vector retrieval and optional lexical fusion |
 | 07 — Document ingestion and embeddings | Planned | Private PDF/TXT/Markdown uploads, extraction, chunking, revision/deletion lifecycle |
 | 08 — Ask Your Reviews | Planned | Combined review/document RAG, citations, exact statistics tools |
@@ -199,19 +199,24 @@ The backend verifies forwarded Firebase sessions independently. Queued work cont
 
 **Dependencies:** Features 03–04. **Affected areas:** Collector adapters, review contracts, `ai_jobs`, `ai_evidence`, embedding worker.
 
-- [ ] Unify manual and scheduled normalization; always return empty arrays rather than undefined.
-- [ ] Capture platform source ID, safe source URL, source update timestamp, and app version where actually provided.
-- [ ] Add atomic identity upserts, safe retry behavior, bounded pagination/cursors, and visible collection coverage.
-- [ ] Keep existing review IDs; do not automatically delete suspected historical duplicates.
-- [ ] Store evidence separately from canonical reviews; default to OpenAI text-embedding-3-small at 512 dimensions.
-- [ ] Hash exact normalized/redacted embedding input plus model/dimension/pipeline profile; avoid unchanged re-embedding.
-- [ ] Batch at most 32 inputs / 25,000 aggregate tokens; queue work by identifiers with durable status/leases.
-- [ ] Backfill by tenant/app in resumable batches of 100, newest first, under explicit limits.
-- [ ] Compare a pinned Transformers.js/MiniLM local profile on an English subset without assuming it replaces multilingual hosted embeddings.
+- [x] Unify manual and scheduled normalization; always return empty arrays rather than undefined.
+- [x] Capture platform IDs, trusted source references, reported timestamps, and app versions where provided; document fallback limits.
+- [x] Add atomic source-registry upserts, safe retry behavior, bounded page/cursor adapters, and persisted partial/failure coverage.
+- [x] Preserve adopted legacy review IDs and historical duplicates; distinguish separate source IDs competing for a legacy row.
+- [x] Store evidence separately; use OpenAI text-embedding-3-small at 512 dimensions, opt-in only.
+- [x] Hash exact normalized/redacted input plus the versioned profile; cache and coalesce matching inputs without merging review identities.
+- [x] Batch at most 32 inputs / 25,000 aggregate token bound; use durable enqueue intent, app/job leases, fencing, and conservative uncertain-call recovery.
+- [x] Backfill stored reviews by tenant/app in resumable newest-first pages of 100, with 70% capacity checks; pause optional vector writes at 80%.
+- [x] Run a pinned Transformers.js/MiniLM English-only local benchmark and provide an offline comparator for saved hosted vectors. Real hosted comparison remains pending; do not infer multilingual equivalence.
+- [ ] Verify live scraper compatibility, Atlas headroom/permissions, and real embedding-provider access/quality before production enablement. Legacy Chrome DOM coverage is explicitly unverified.
 
 **Security / tests:** Tenant-scoped deduplication, source ownership, repeated import, changed content, metadata-only changes, crash/resume, quota exhaustion, no duplicate embedding calls.
 
 **Acceptance:** An unchanged ingestion/backfill run creates no duplicate reviews/evidence or paid embedding work. **Complexity:** Medium/high. **Rollback:** Stop embedding jobs; canonical collection remains operational.
+
+**Implementation record:** [Feature 05 walkthrough](docs/FEATURE_05_INGESTION_EMBEDDINGS.md) and [real local MiniLM benchmark](docs/benchmarks/FEATURE_05_MINILM.json). Reuses the two existing Lambdas and MongoDB; no SQS, new cloud service, or production deployment. Isolated local MongoDB checks exercise actual concurrent writes/leases/quotas with fake providers. The optional local CPU model ran from pinned public weights, including an offline cached run. Jobs/embeddings/backfill/worker flags default off. Atlas Vector Search and a search endpoint remain Feature 06; no vector index or live OpenAI embedding call was made here.
+
+**Verification:** 250 focused tests / 29 suites and 22 isolated MongoDB integration scenarios passed, along with API type checking, web build, Node 22 packaging, and both packaged-handler imports. The temporary test server was stopped. Future work should split large roadmap features into smaller agreed learning steps before implementation.
 
 ## Feature 06 — Atlas semantic review search
 

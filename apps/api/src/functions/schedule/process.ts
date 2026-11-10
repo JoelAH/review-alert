@@ -1,185 +1,70 @@
-import { UserModel } from "@libs/models/user";
-import { ReviewModel } from "@libs/models/review";
-import { SubscriptionModel } from "@libs/models/subscription";
-// @ts-ignore
-import gplay from "google-play-scraper";
-import appStoreScraper from 'app-store-scraper';
-import { parse } from 'node-html-parser';
-import axios from 'axios';
+import { UserModel } from '@libs/models/user';
+import { SubscriptionModel } from '@libs/models/subscription';
+import { AuditLogModel } from '@libs/models/audit-log';
 import { analyzeReviews, CollectedReview } from '@libs/services/review-analysis';
 import { safeAIError } from '@libs/ai/errors';
-import { AuditLogModel } from "@libs/models/audit-log";
+import { ingestApp } from '@libs/ingestion/persist';
+import { reviewJobsEnabled, consumeReviewNotification } from '@libs/jobs/review-jobs';
+import { processAppJobs } from '@libs/jobs/review-worker';
 
-const EMAIL_URL = process.env["EMAIL_URL"];
-const EMAIL_API_KEY = process.env["EMAIL_API_KEY"];
+const EMAIL_URL = process.env.EMAIL_URL;
+const EMAIL_API_KEY = process.env.EMAIL_API_KEY;
 
-export async function processApps(deadlineAt?: number): Promise<void> {
-    const processed = { apps: 0, users: 0 };
+async function notifyClassified(review: any, owner: any) {
+    await sendNotification(owner.email, { name: review.name, date: review.date, score: review.rating,
+        text: review.comment, sentiment: review.sentiment, priority: review.priority, quest: review.quest });
+    await AuditLogModel.create({ user: owner._id, reviewId: review._id, appId: review.appId,
+        event: 'REVIEW_CLASSIFIED', status: 'SUCCESS',
+        meta: { sentiment: review.sentiment, category: review.quest, priority: review.priority } });
+}
+
+export async function processApps(deadlineAt = Date.now() + 890000): Promise<void> {
     const users = await UserModel.find({});
     for (const user of users) {
+        if (Date.now() + 15000 > deadlineAt) break;
         const subscription = await SubscriptionModel.findOne({ uid: user.uid });
-        const isPro = subscription?.status === "active" 
-            || (subscription?.status === "cancelled" && !!subscription.expiresAt && new Date(subscription.expiresAt) > new Date());
+        const isPro = subscription?.status === 'active' || (subscription?.status === 'cancelled' &&
+            !!subscription.expiresAt && new Date(subscription.expiresAt) > new Date());
         const apps = isPro ? user.apps : user.apps.slice(0, 1);
-        const newReviews: CollectedReview[] = [];
+        const changes: CollectedReview[] = [];
+        const notificationIds = new Set<string>();
         for (const app of apps) {
-            let reviews: { name: string, rating: number, date: Date, comment: string }[] = [];
-            switch (app.store) {
-                case 'ChromeExt':
-                    reviews = await getChromeReviews(app.appId);
-                    break;
-                case 'GooglePlay':
-                    reviews = await getPlayStoreReviews(app.appId);
-                    break;
-                case 'AppleStore':
-                    reviews = await getAppStoreReviews(app.appId);
-                    break;
+            if (Date.now() + 15000 > deadlineAt) break;
+            const result = await ingestApp({ tenantId: String(user._id), appId: String(app._id),
+                actorUid: user.uid, store: app.store, externalAppId: app.appId, notifyOwner: true }, deadlineAt);
+            for (const review of result.changes) {
+                changes.push({ id: String(review._id), text: review.comment, appId: String(app._id), contentHash: review.contentHash });
+                if (result.createdIds.includes(String(review._id)) && new Date(review.date).getTime() >= Date.now() - 86400000) notificationIds.add(String(review._id));
+                await AuditLogModel.create({ user: user._id, reviewId: review._id, appId: app._id,
+                    event: result.createdIds.includes(String(review._id)) ? 'REVIEW_CREATED' : 'REVIEW_UPDATED',
+                    status: 'SUCCESS', meta: { store: app.store, rating: review.rating } });
             }
-
-            for (const review of reviews) {
-                const savedReviews = await ReviewModel.find({ user: user._id, appId: app._id, name: review.name, date: review.date }, null, { limit: 1 });
-                const found = savedReviews.length > 0;
-                if (!found) {
-                    const newReview = new ReviewModel({
-                        user: user._id,
-                        appId: app._id,
-                        name: review.name,
-                        comment: review.comment,
-                        date: review.date,
-                        rating: review.rating,
-                        analysisStatus: 'pending',
-                        createdAt: new Date()
-                    });
-                    await newReview.save();
-                    newReviews.push({ id: newReview._id.toString(), text: review.comment, appId: app._id.toString() });
-
-                    await AuditLogModel.create({
-                        user: user._id,
-                        reviewId: newReview._id,
-                        appId: app._id,
-                        event: 'REVIEW_CREATED',
-                        status: 'SUCCESS',
-                        message: `New review saved from ${app.store}`,
-                        meta: { store: app.store, rating: review.rating }
-                    });
-                }
-            }
-            processed.apps++;
         }
-
+        if (reviewJobsEnabled()) {
+            // Manual collection has always authorized all owned apps. Drain its
+            // jobs too, while scheduled collection retains its Free/Pro boundary.
+            for (const app of user.apps) {
+                if (Date.now() + 25000 > deadlineAt) break;
+                await processAppJobs(String(user._id), String(app._id), deadlineAt, notifyClassified);
+            }
+            continue;
+        }
         try {
-            for (let offset = 0; offset < newReviews.length; offset += 100) {
-                const analyzed = await analyzeReviews(newReviews.slice(offset, offset + 100), {
-                    tenantId: user._id.toString(), actorUid: user.uid,
-                    appIds: apps.map(app => app._id.toString()), deadlineAt,
+            for (let offset = 0; offset < changes.length; offset += 100) {
+                const analyzed = await analyzeReviews(changes.slice(offset, offset + 100), {
+                    tenantId: String(user._id), actorUid: user.uid, appIds: apps.map(app => String(app._id)), deadlineAt,
                 });
                 for (const review of analyzed) {
-                    await sendNotification(user.email, { name: review.name, date: review.date, score: review.rating,
-                        text: review.comment, sentiment: review.sentiment, priority: review.priority, quest: review.quest });
-                    await AuditLogModel.create({
-                        user: user._id, reviewId: review._id, appId: review.appId,
-                        event: 'REVIEW_CLASSIFIED', status: 'SUCCESS',
-                        meta: { sentiment: review.sentiment, category: review.quest, priority: review.priority },
-                    });
+                    const eligible = await consumeReviewNotification(String(user._id), String(review.appId), review);
+                    if (eligible && notificationIds.has(String(review._id))) await notifyClassified(review, user);
                 }
             }
         } catch (error) {
             const code = safeAIError(error);
             console.error('review_analysis_failed', { code });
-            await AuditLogModel.create({
-                user: user._id, event: 'REVIEW_CLASSIFICATION_FAILED', status: 'ERROR',
-                message: code, meta: { reviewIds: newReviews.map(r => r.id) },
-            });
+            await AuditLogModel.create({ user: user._id, event: 'REVIEW_CLASSIFICATION_FAILED', status: 'ERROR', message: code });
         }
-        processed.users++
     }
-
-    console.log(`Finished processing ${processed.users} users & ${processed.apps} apps`)
-}
-
-async function getChromeReviews(fullAppId: string): Promise<{ name: string, rating: number, date: Date, comment: string }[]> {
-    const response = await axios.get(`https://chrome.google.com/webstore/detail/${fullAppId}/reviews`);
-    const root = parse(response.data);
-
-    const all = root.querySelectorAll('section.T7rvce');
-    if (!all.length) return [];
-
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - 1);
-
-    const results: { name: string, rating: number, date: Date, comment: string }[] = [];
-    for (const section of all) {
-        const info = section.querySelector('h3')?.childNodes;
-        const text = section.querySelector('p');
-        if (!info || info.length < 3 || !text) continue;
-
-        const reviewDate = new Date(info[2].rawText || new Date());
-        if (reviewDate < cutoff) continue;
-
-        results.push({
-            name: info[0].rawText,
-            rating: Number(info[1]['rawAttrs'].split('title="')[1].split(' ')[0]),
-            date: reviewDate,
-            comment: text.rawText
-        });
-    }
-
-    return results;
-}
-
-async function getPlayStoreReviews(fullAppId: string): Promise<{ name: string, rating: number, date: Date, comment: string }[]> {
-    const all = await gplay.reviews({
-        appId: fullAppId,
-        sort: (gplay.sort as any).NEWEST,
-        num: 10
-    });
-
-    if (!all?.data?.length) return [];
-
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - 1);
-
-    const results: { name: string, rating: number, date: Date, comment: string }[] = [];
-    for (const entry of all.data) {
-        const reviewDate = new Date(entry.date || new Date());
-        if (reviewDate < cutoff) continue;
-
-        results.push({
-            name: entry.userName,
-            rating: entry.score,
-            date: reviewDate,
-            comment: entry.text
-        });
-    }
-
-    return results;
-}
-
-async function getAppStoreReviews(fullAppId: string): Promise<{ name: string, rating: number, date: Date, comment: string }[]> {
-    const all = await appStoreScraper.reviews({
-        id: fullAppId,
-        sort: appStoreScraper.sort.RECENT
-    });
-
-    if (!all?.length) return [];
-
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - 1);
-
-    const results: { name: string, rating: number, date: Date, comment: string }[] = [];
-    for (const entry of all) {
-        const reviewDate = new Date(entry.updated || new Date());
-        if (reviewDate < cutoff) continue;
-
-        results.push({
-            name: entry.userName,
-            rating: entry.score,
-            date: reviewDate,
-            comment: entry.text
-        });
-    }
-
-    return results;
 }
 
 async function sendNotification(email: string, review: { name: string, date: Date, score: number, text: string, sentiment?: string, quest?: string, priority?: string }) {
@@ -216,8 +101,7 @@ async function sendNotification(email: string, review: { name: string, date: Dat
         await AuditLogModel.create({
             event: 'NOTIFICATION_FAILED',
             status: 'ERROR',
-            message: e instanceof Error ? e.message : String(e),
-            meta: { email }
+            message: 'NOTIFICATION_FAILED'
         });
     }
 }

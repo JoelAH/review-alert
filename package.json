@@ -16,6 +16,10 @@
     "test:web": "npm run test --workspace @appreviewquest/web --",
     "test:api": "npm run test --workspace @appreviewquest/api --",
     "eval:classification": "npm run eval:classification --workspace @appreviewquest/api --",
+    "backfill:reviews": "npm run backfill:reviews --workspace @appreviewquest/api --",
+    "work:reviews": "npm run work:reviews --workspace @appreviewquest/api --",
+    "test:integration:reviews": "npm run test:integration:reviews --workspace @appreviewquest/api --",
+    "benchmark:embeddings": "npm run compare --workspace @appreviewquest/embedding-benchmark --",
     "test:baseline": "npm run test:api -- --silent && npm run test:web -- --runInBand --silent --watch=false src/app/api/reviews src/app/api/quests src/lib/db/__tests__/db.test.ts src/lib/models/__tests__/review.contract.test.ts src/actions/__tests__/onSaveApp.auth.test.ts"
   }
 }

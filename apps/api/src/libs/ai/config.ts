@@ -1,6 +1,6 @@
 import { AIError } from './errors';
 
-function positiveInteger(name: string, fallback?: number) {
+export function positiveInteger(name: string, fallback?: number) {
   const raw = process.env[name];
   if (raw === undefined && fallback !== undefined) return fallback;
   if (!raw || !/^\d+$/.test(raw)) throw new AIError('AI_CONFIGURATION');
@@ -9,17 +9,30 @@ function positiveInteger(name: string, fallback?: number) {
   return value;
 }
 
-export function classificationConfig(actorUid: string) {
-  if (process.env.AI_CLASSIFICATION_ENABLED !== 'true') throw new AIError('AI_DISABLED');
+export function assertAIOwner(actorUid: string) {
   const allowlist = (process.env.AI_OWNER_UIDS || '').split(',').map(value => value.trim()).filter(Boolean);
   if (!allowlist.includes(actorUid)) throw new AIError('AI_DISABLED');
   // Raw automatic tracing stays disabled. Feature 04 exports allowlisted metadata explicitly.
   if ([process.env.LANGSMITH_TRACING, process.env.LANGCHAIN_TRACING_V2].includes('true')) throw new AIError('AI_CONFIGURATION');
   if (!process.env.OPENAI_API_KEY) throw new AIError('AI_CONFIGURATION');
-  const model = process.env.AI_CLASSIFICATION_MODEL || 'gpt-6-luna';
-  if (model !== 'gpt-6-luna') throw new AIError('AI_CONFIGURATION');
+}
+
+export function usageBudgetConfig() {
   const usd = process.env.AI_MONTHLY_GLOBAL_USD_LIMIT?.trim() || undefined;
   if (usd !== undefined && (!/^\d+(\.\d{1,6})?$/.test(usd) || Number(usd) <= 0 || Number(usd) > 10000)) throw new AIError('AI_CONFIGURATION');
+  return { limits: {
+    global: positiveInteger('AI_MONTHLY_GLOBAL_TOKEN_LIMIT'),
+    tenant: positiveInteger('AI_MONTHLY_TENANT_TOKEN_LIMIT'),
+    user: positiveInteger('AI_MONTHLY_USER_TOKEN_LIMIT'),
+  }, maxRequests: Math.min(positiveInteger('AI_MONTHLY_REQUEST_LIMIT', 1000), 10000),
+  globalCostLimit: usd ? Math.floor(Number(usd) * 1000000) : undefined };
+}
+
+export function classificationConfig(actorUid: string) {
+  if (process.env.AI_CLASSIFICATION_ENABLED !== 'true') throw new AIError('AI_DISABLED');
+  assertAIOwner(actorUid);
+  const model = process.env.AI_CLASSIFICATION_MODEL || 'gpt-6-luna';
+  if (model !== 'gpt-6-luna') throw new AIError('AI_CONFIGURATION');
   return {
     model,
     batchSize: 10,
@@ -27,14 +40,7 @@ export function classificationConfig(actorUid: string) {
     maxOutputTokens: 4096,
     timeoutMs: 20000,
     attempts: 2,
-    limits: {
-      global: positiveInteger('AI_MONTHLY_GLOBAL_TOKEN_LIMIT'),
-      tenant: positiveInteger('AI_MONTHLY_TENANT_TOKEN_LIMIT'),
-      user: positiveInteger('AI_MONTHLY_USER_TOKEN_LIMIT'),
-    },
-    // Also bounds per-bucket reservation metadata below MongoDB's document limit.
-    maxRequests: Math.min(positiveInteger('AI_MONTHLY_REQUEST_LIMIT', 1000), 10000),
-    globalCostLimit: usd ? Math.floor(Number(usd) * 1000000) : undefined,
+    ...usageBudgetConfig(),
   };
 }
 export type ClassificationConfig = ReturnType<typeof classificationConfig>;

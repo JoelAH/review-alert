@@ -1,5 +1,5 @@
 const mockCreate = jest.fn();
-const mockReviews = jest.fn();
+const mockIngest = jest.fn();
 const mockFindUsers = jest.fn();
 const mockSubscription = jest.fn();
 const mockReviewModel = Object.assign(jest.fn(), {
@@ -9,9 +9,7 @@ const mockAudit = jest.fn();
 
 jest.mock('@libs/ai/provider', () => ({ invokeClassification: mockCreate }));
 jest.mock('@libs/ai/usage', () => ({ reserveUsage: jest.fn().mockResolvedValue({}), settleUsage: jest.fn().mockResolvedValue(undefined) }));
-jest.mock('google-play-scraper', () => ({ __esModule: true, default: { reviews: mockReviews, sort: { NEWEST: 'newest' } } }));
-jest.mock('app-store-scraper', () => ({ __esModule: true, default: { reviews: jest.fn(), sort: { RECENT: 'recent' } } }));
-jest.mock('axios', () => ({ __esModule: true, default: { get: jest.fn() } }));
+jest.mock('@libs/ingestion/persist', () => ({ ingestApp: mockIngest }));
 jest.mock('@libs/models/user', () => ({ UserModel: { find: mockFindUsers } }));
 jest.mock('@libs/models/review', () => ({ ReviewModel: mockReviewModel }));
 jest.mock('@libs/models/subscription', () => ({ SubscriptionModel: { findOne: mockSubscription } }));
@@ -34,7 +32,9 @@ describe('scheduled review lifecycle with real classification/persistence orches
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
     mockFindUsers.mockResolvedValue([{ _id: userId, uid: 'firebase-owner', email: 'owner@example.test', apps: [{ _id: appId, store: 'GooglePlay', appId: 'test.app' }] }]);
     mockSubscription.mockResolvedValue(null);
-    mockReviews.mockResolvedValue({ data: [sourceReview] });
+    process.env.AI_REVIEW_JOBS_ENABLED = 'false';
+    saved = { _id: reviewId, user: userId, appId, name: sourceReview.userName, comment: sourceReview.text, date: sourceReview.date, rating: 1 };
+    mockIngest.mockResolvedValue({ changes: [saved], createdIds: [String(reviewId)] });
     mockReviewModel.find.mockResolvedValue([]);
     mockReviewModel.mockImplementation((data: any) => {
       saved = { ...data, _id: reviewId, save: jest.fn().mockResolvedValue(undefined) };
@@ -51,11 +51,11 @@ describe('scheduled review lifecycle with real classification/persistence orches
 
   it('normalizes, saves, classifies, updates, audits, and notifies for one new review', async () => {
     await processApps();
-    expect(mockReviews).toHaveBeenCalledWith({ appId: 'test.app', sort: 'newest', num: 10 });
+    expect(mockIngest).toHaveBeenCalledWith(expect.objectContaining({ tenantId: String(userId), appId: String(appId), store: 'GooglePlay' }), expect.any(Number));
     expect(saved).toEqual(expect.objectContaining({ user: userId, appId, name: sourceReview.userName, comment: sourceReview.text, rating: 1 }));
-    expect(saved.save).toHaveBeenCalledTimes(1);
+    expect(mockIngest).toHaveBeenCalledTimes(1);
     expect(JSON.parse(mockCreate.mock.calls[0][0][1].content)).toEqual([{ id: reviewId.toString(), text: sourceReview.text }]);
-    expect(saved.save.mock.invocationCallOrder[0]).toBeLessThan(mockCreate.mock.invocationCallOrder[0]);
+    expect(mockIngest.mock.invocationCallOrder[0]).toBeLessThan(mockCreate.mock.invocationCallOrder[0]);
     expect(mockReviewModel.findOneAndUpdate).toHaveBeenCalledWith(
       { _id: reviewId, user: userId, appId },
       expect.objectContaining({ $set: expect.objectContaining({ sentiment: 'NEGATIVE', priority: 'HIGH', quest: 'BUG', summary: classification.summary, analysisStatus: 'classified' }) }),
@@ -71,9 +71,9 @@ describe('scheduled review lifecycle with real classification/persistence orches
   });
 
   it('does not save, classify, or notify a review already found in the database', async () => {
-    mockReviewModel.find.mockResolvedValue([{ _id: reviewId }]);
+    mockIngest.mockResolvedValue({ changes: [], createdIds: [] });
     await processApps();
-    expect(mockReviewModel.find).toHaveBeenCalledWith({ user: userId, appId, name: sourceReview.userName, date: sourceReview.date }, null, { limit: 1 });
+    expect(mockIngest).toHaveBeenCalledTimes(1);
     expect(mockReviewModel).not.toHaveBeenCalled();
     expect(mockCreate).not.toHaveBeenCalled();
     expect(global.fetch).not.toHaveBeenCalled();
@@ -82,16 +82,16 @@ describe('scheduled review lifecycle with real classification/persistence orches
   it('retains the collected review and audits failure if the model provider is unavailable', async () => {
     mockCreate.mockRejectedValue(new Error('provider unavailable'));
     await expect(processApps()).resolves.toBeUndefined();
-    expect(saved.save).toHaveBeenCalledTimes(1);
+    expect(mockIngest).toHaveBeenCalledTimes(1);
     expect(mockReviewModel.findOneAndUpdate).not.toHaveBeenCalled();
     expect(global.fetch).not.toHaveBeenCalled();
     expect(mockAudit).toHaveBeenCalledWith(expect.objectContaining({
-      user: userId, event: 'REVIEW_CLASSIFICATION_FAILED', status: 'ERROR', meta: { reviewIds: [reviewId.toString()] },
+      user: userId, event: 'REVIEW_CLASSIFICATION_FAILED', status: 'ERROR', message: 'AI_PROVIDER_FAILED',
     }));
   });
 
-  it.each([{ data: [] }, { data: [{ ...sourceReview, date: new Date('2026-11-01') }] }])('avoids model work when no reviews are eligible ($data)', async ({ data }) => {
-    mockReviews.mockResolvedValue({ data });
+  it('avoids model work when shared ingestion reports no changed reviews', async () => {
+    mockIngest.mockResolvedValue({ changes: [], createdIds: [] });
     await processApps();
     expect(mockReviewModel).not.toHaveBeenCalled();
     expect(mockCreate).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe('scheduled review lifecycle with real classification/persistence orches
   });
 
   it('propagates collector failure to the scheduled handler instead of reporting success', async () => {
-    mockReviews.mockRejectedValue(new Error('store unavailable'));
+    mockIngest.mockRejectedValueOnce(new Error('store unavailable'));
     await expect(processApps()).rejects.toThrow('store unavailable');
     expect(mockCreate).not.toHaveBeenCalled();
   });

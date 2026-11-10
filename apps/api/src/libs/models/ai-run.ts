@@ -4,7 +4,7 @@ import type { AIErrorCode } from '../ai/errors';
 export interface AIRun {
   _id: string; // Same execution ID used in logs and LangSmith.
   tenantId: mongoose.Types.ObjectId;
-  operation: 'review.classification';
+  operation: 'review.classification' | 'review.embedding';
   status: 'completed' | 'failed' | 'deferred';
   model?: string;
   promptVersion: string;
@@ -27,7 +27,7 @@ const count = { type: Number, required: true, min: 0 };
 const schema = new mongoose.Schema<AIRun>({
   _id: { type: String, required: true },
   tenantId: { type: mongoose.Schema.Types.ObjectId, required: true },
-  operation: { type: String, enum: ['review.classification'], required: true },
+  operation: { type: String, enum: ['review.classification', 'review.embedding'], required: true },
   status: { type: String, enum: ['completed', 'failed', 'deferred'], required: true },
   model: { type: String, maxlength: 80 },
   promptVersion: { type: String, required: true },
@@ -40,7 +40,7 @@ const schema = new mongoose.Schema<AIRun>({
   unknownUsageAttempts: count,
   estimatedKnownCostUsd: count,
   errorCode: { type: String, enum: ['AI_DISABLED', 'AI_CONFIGURATION', 'AI_INVALID_INPUT', 'AI_INVALID_OUTPUT',
-    'AI_QUOTA_EXCEEDED', 'AI_USAGE_UNAVAILABLE', 'AI_PROVIDER_FAILED', 'AI_TIME_BUDGET', 'AI_PERSISTENCE_FAILED'] },
+    'AI_QUOTA_EXCEEDED', 'AI_CAPACITY_LIMIT', 'AI_USAGE_UNAVAILABLE', 'AI_PROVIDER_FAILED', 'AI_TIME_BUDGET', 'AI_PERSISTENCE_FAILED'] },
   startedAt: { type: Date, required: true },
   completedAt: { type: Date, required: true },
   latencyMs: count,

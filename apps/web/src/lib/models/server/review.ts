@@ -52,6 +52,18 @@ export const ReviewSchema = new Schema({
   },
   questId: { type: Schema.Types.ObjectId, ref: 'Quest', required: false, index: true },
   summary: { type: String, required: false },
+  // Additive platform provenance; absent on legacy records until observed/backfilled.
+  aiQueuePending: { type: Boolean, required: false },
+  aiNotifyPending: { type: Boolean, required: false },
+  sourceKey: { type: String, required: false },
+  sourceStore: { type: String, required: false },
+  sourceIdentityKind: { type: String, enum: ['platform', 'fallback'], required: false },
+  sourceReviewId: { type: String, required: false },
+  sourceUrl: { type: String, required: false },
+  sourceUpdatedAt: { type: Date, required: false },
+  appVersion: { type: String, required: false },
+  contentHash: { type: String, required: false },
+  analysisContentHash: { type: String, required: false },
   analysisStatus: { type: String, enum: ['pending', 'classified', 'failed', 'deferred'], required: false },
   analysisErrorCode: { type: String, required: false },
   createdAt: { type: Date, default: Date.now },
@@ -80,6 +92,15 @@ export type Review = {
   quest?: ReviewQuest;
   priority?: ReviewPriority;
   summary?: string;
+  sourceKey?: string;
+  sourceStore?: string;
+  sourceIdentityKind?: 'platform' | 'fallback';
+  sourceReviewId?: string;
+  sourceUrl?: string;
+  sourceUpdatedAt?: Date;
+  appVersion?: string;
+  contentHash?: string;
+  analysisContentHash?: string;
   analysisStatus?: 'pending' | 'classified' | 'failed' | 'deferred';
   analysisErrorCode?: string;
   questId?: string; // ObjectId as string, optional reference to created quest

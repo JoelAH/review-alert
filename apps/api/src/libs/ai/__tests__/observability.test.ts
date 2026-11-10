@@ -1,4 +1,4 @@
-import { observeClassification } from '../observability';
+import { observeClassification, observeModelOperation } from '../observability';
 import { classificationConfig } from '../config';
 import { AIError } from '../errors';
 import { AIRunModel } from '../../models/ai-run';
@@ -116,4 +116,17 @@ it('preserves results and errors when history storage is unavailable', async () 
   })).rejects.toMatchObject({ code: 'AI_QUOTA_EXCEEDED' });
   expect(console.warn).toHaveBeenCalledWith('ai_run_history_failed', { execution_id: expect.any(String) });
   expect(JSON.stringify((console.warn as jest.Mock).mock.calls)).not.toContain('secret-credentials');
+});
+
+it('traces embeddings with the embedding profile, correct rate, and no input text', async () => {
+  (global.fetch as jest.Mock).mockResolvedValue(new Response('{}', { status: 200 }));
+  await observeModelOperation(context, 1, { model: 'text-embedding-3-small' }, attempt =>
+    attempt(1, 0, async () => ({ usage: { inputTokens: 100, outputTokens: 0 } })), 'review.embedding');
+  const body = requestBody((global.fetch as jest.Mock).mock.calls[0][1].body);
+  expect(body.post[0].name).toBe('review.embedding');
+  expect(body.post[1].run_type).toBe('embedding');
+  expect(body.post[0].extra.metadata.estimated_known_cost_usd).toBeCloseTo(0.000002);
+  expect(body.post[0].extra.metadata.embedding_profile).toMatch(/^[a-f\d]{64}$/);
+  expect((AIRunModel.updateOne as jest.Mock).mock.calls[0][1].$setOnInsert).toMatchObject({ operation: 'review.embedding',
+    promptVersion: 'review-redacted-nfc-v1', schemaVersion: 'embedding-response-v1' });
 });

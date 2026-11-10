@@ -93,4 +93,22 @@ it('prunes only expired buckets using the existing scheduler', async () => {
   expect(mockModel.deleteMany).toHaveBeenCalledWith({ expiresAt: { $lt: expect.any(Date) } });
 });
 
+it('shares the monthly ledger with embeddings but settles using embedding pricing', async () => {
+  const config = { ...classificationConfig('firebase-owner'), model: 'text-embedding-3-small', pricing: 'embedding' };
+  const reservation = await reserveUsage(context, config, { inputTokens: 1000, outputTokens: 0 });
+  expect(reservation.cost).toBe(20); // Micro-USD: $0.02 per million input tokens.
+  await settleUsage(reservation, { inputTokens: 500, outputTokens: 0 });
+  await settleUsage(reservation, { inputTokens: 500, outputTokens: 0 });
+  for (const document of documents.values()) {
+    expect(document.tokens).toBe(500);
+    expect(document.estimatedCostMicroUsd).toBe(10);
+  }
+});
+
+it('uses the same tenant budget for upper/lowercase forms of one Mongo ObjectId', async () => {
+  const config = { ...classificationConfig('firebase-owner'), limits: { global: 1000, tenant: 100, user: 1000 } };
+  await reserveUsage({ ...context, tenantId: context.tenantId.toUpperCase() }, config, { inputTokens: 100, outputTokens: 0 });
+  await expect(reserveUsage(context, config, { inputTokens: 100, outputTokens: 0 })).rejects.toThrow('AI_QUOTA_EXCEEDED');
+});
+
 export {};

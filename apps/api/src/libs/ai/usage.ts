@@ -5,7 +5,8 @@ import type { ClassificationConfig } from './config';
 import { AIError } from './errors';
 
 type Bucket = { id: string; limit: number; costLimit?: number };
-export type UsageReservation = { id: string; buckets: Bucket[]; tokens: number; cost: number };
+export type UsageReservation = { id: string; buckets: Bucket[]; tokens: number; cost: number; pricing?: 'embedding' };
+export type UsageConfig = Pick<ClassificationConfig, 'model' | 'limits' | 'maxRequests' | 'globalCostLimit'> & { pricing?: 'embedding' };
 export type ModelUsage = { inputTokens: number; outputTokens: number };
 
 export async function pruneUsage() {
@@ -13,19 +14,21 @@ export async function pruneUsage() {
 }
 
 // Standard-rate estimate for the single allowed model; not provider invoice data.
-export function estimateCost(usage: ModelUsage) {
+export function estimateCost(usage: ModelUsage, pricing?: 'embedding') {
+  if (pricing === 'embedding') return Math.ceil(usage.inputTokens * 0.02);
   return Math.ceil(usage.inputTokens * 0.1 + usage.outputTokens * 0.5);
 }
 
-export async function reserveUsage(context: AIContext, config: ClassificationConfig, usage: ModelUsage): Promise<UsageReservation> {
+export async function reserveUsage(context: AIContext, config: UsageConfig, usage: ModelUsage): Promise<UsageReservation> {
   const period = new Date().toISOString().slice(0, 7); // UTC billing month
   const userHash = createHash('sha256').update(context.actorUid).digest('hex');
   const buckets: Bucket[] = [
     { id: `global:${period}`, limit: config.limits.global, costLimit: config.globalCostLimit },
-    { id: `tenant:${context.tenantId}:${period}`, limit: config.limits.tenant },
+    { id: `tenant:${context.tenantId.toLowerCase()}:${period}`, limit: config.limits.tenant },
     { id: `user:${userHash}:${period}`, limit: config.limits.user },
   ];
-  const reservation: UsageReservation = { id: randomUUID(), buckets: [], tokens: usage.inputTokens + usage.outputTokens, cost: estimateCost(usage) };
+  const reservation: UsageReservation = { id: randomUUID(), buckets: [], tokens: usage.inputTokens + usage.outputTokens,
+    cost: estimateCost(usage, config.pricing), ...(config.pricing ? { pricing: config.pricing } : {}) };
   try {
     for (const bucket of buckets) {
       try {
@@ -73,7 +76,7 @@ export async function cancelUsage(reservation: UsageReservation) {
 
 export async function settleUsage(reservation: UsageReservation, usage?: ModelUsage) {
   const actualTokens = usage ? usage.inputTokens + usage.outputTokens : reservation.tokens;
-  const actualCost = usage ? estimateCost(usage) : reservation.cost;
+  const actualCost = usage ? estimateCost(usage, reservation.pricing) : reservation.cost;
   try {
     for (const bucket of reservation.buckets) {
       const path = `reservations.${reservation.id}`;

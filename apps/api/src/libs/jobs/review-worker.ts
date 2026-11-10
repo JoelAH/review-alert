@@ -1,0 +1,196 @@
+import { UserModel } from '../models/user';
+import { randomUUID } from 'node:crypto';
+import { ReviewModel } from '../models/review';
+import { AIJobModel, AIEvidenceModel, AIPipelineControlModel } from '../models/review-pipeline';
+import { analyzeReviews } from '../services/review-analysis';
+import { AIError, safeAIError, analysisFailureStatus } from '../ai/errors';
+import { classificationConfig } from '../ai/config';
+import { embeddingConfig, invokeEmbeddings } from '../ai/embeddings';
+import { reserveUsage, cancelUsage, settleUsage } from '../ai/usage';
+import { observeModelOperation } from '../ai/observability';
+import { validateInputs } from '../ai/classification-schema';
+import { ensureStorageBudget } from './storage-budget';
+import { embeddingInput, EMBEDDING_PROFILE, PROFILE_ID, reviewHash, hash } from '../ingestion/identity';
+import { claimReviewJob, recoverExpiredJobs, transitionJob, claimPipelineSlot, evidenceMetadata, ownerEnabled, reviewJobsEnabled, enqueueReviewJobs, consumeReviewNotification } from './review-jobs';
+
+async function currentReview(job: any, tenantId: string, appId: string) {
+  const owner = await UserModel.findOne({ _id: tenantId, 'apps._id': appId });
+  if (!owner || !ownerEnabled(owner.uid)) return undefined;
+  const review = await ReviewModel.findOne({ _id: job.reviewId, user: tenantId, appId });
+  if (!review) return undefined;
+  const input = job.kind === 'embedding' ? embeddingInput(review.comment).inputHash : reviewHash(review.comment);
+  if (input !== job.inputHash || (job.kind === 'embedding' && job.profileId !== PROFILE_ID)) return undefined;
+  return { owner, review };
+}
+
+async function saveEvidence(job: any, review: any, vector: number[]) {
+  await AIEvidenceModel.updateOne({ _id: job._id, tenantId: job.tenantId, appId: job.appId }, { $setOnInsert: {
+    tenantId: job.tenantId, appId: job.appId, sourceId: review._id, sourceType: 'review', inputHash: job.inputHash,
+    profileId: PROFILE_ID, model: EMBEDDING_PROFILE.model, dimensions: EMBEDDING_PROFILE.dimensions,
+    pipelineVersion: EMBEDDING_PROFILE.pipelineVersion, vector, createdAt: new Date(),
+  }, $set: evidenceMetadata(review) }, { upsert: true });
+}
+
+export async function processAppJobs(tenantId: string, appId: string, deadlineAt: number,
+  notify?: (review: any, owner: any) => Promise<void>, embed = invokeEmbeddings) {
+  if (!reviewJobsEnabled()) return;
+  if (![tenantId, appId].every(x => /^[a-f\d]{24}$/i.test(x))) throw new AIError('AI_INVALID_INPUT');
+  tenantId = tenantId.toLowerCase(); appId = appId.toLowerCase();
+  const owner = await UserModel.findOne({ _id: tenantId, 'apps._id': appId });
+  if (!owner || !ownerEnabled(owner.uid)) return;
+  const id = hash('app-worker', tenantId, appId);
+  const token = randomUUID(), now = new Date();
+  let acquired: any;
+  try {
+    acquired = await AIPipelineControlModel.findOneAndUpdate({ _id: id,
+      $or: [{ leaseUntil: { $exists: false } }, { leaseUntil: { $lte: now } }] }, {
+      $set: { leaseToken: token, leaseUntil: new Date(now.getTime() + 300000) },
+    }, { upsert: true, new: true });
+  } catch (error) { if ((error as { code?: number }).code === 11000) return; throw error; }
+  if (!acquired) return;
+  try { await runAppJobs(tenantId, appId, Math.min(deadlineAt, Date.now() + 270000), notify, embed); }
+  finally {
+    await AIPipelineControlModel.updateOne({ _id: id, leaseToken: token }, {
+      $set: { leaseUntil: new Date(0) }, $unset: { leaseToken: 1 },
+    }).catch(() => console.warn('review_worker_release_failed'));
+  }
+}
+
+async function runAppJobs(tenantId: string, appId: string, deadlineAt: number,
+  notify?: (review: any, owner: any) => Promise<void>, embed = invokeEmbeddings) {
+  if (!reviewJobsEnabled()) return;
+  const owner = await UserModel.findOne({ _id: tenantId, 'apps._id': appId });
+  if (!owner || !ownerEnabled(owner.uid)) return;
+  // Durable enqueue intent is written with canonical content. Repair a crash or
+  // queue outage between review persistence and job creation, without store calls.
+  const awaiting = await ReviewModel.find({ user: tenantId, appId, aiQueuePending: true }).sort({ _id: 1 }).limit(100);
+  for (const review of awaiting) {
+    if (Date.now() + 25000 > deadlineAt) return;
+    if (await enqueueReviewJobs(review, owner.uid)) await ReviewModel.updateOne({ _id: review._id, user: tenantId,
+      appId, contentHash: review.contentHash }, { $set: { aiQueuePending: false } });
+  }
+  await recoverExpiredJobs(tenantId, appId);
+  // Reconcile results committed before a crash. Never replay an uncertain call.
+  const uncertain = await AIJobModel.find({ tenantId, appId, state: 'uncertain' }).limit(32);
+  for (const job of uncertain) {
+    const review = await ReviewModel.findOne({ _id: job.reviewId, user: tenantId, appId });
+    const exists = job.kind === 'embedding' ? await AIEvidenceModel.exists({ _id: job._id, tenantId, appId })
+      : review?.analysisStatus === 'classified' && review.analysisContentHash === job.inputHash;
+    if (exists) await AIJobModel.updateOne({ _id: job._id, tenantId, appId, state: 'uncertain' }, { $set: { state: 'done', updatedAt: new Date() } });
+  }
+  for (const kind of ['classification', 'embedding'] as const) {
+    if (Date.now() + 25000 > deadlineAt) return;
+    if (kind === 'classification' && process.env.AI_CLASSIFICATION_ENABLED !== 'true') continue;
+    if (kind === 'embedding' && process.env.AI_EMBEDDINGS_ENABLED !== 'true') continue;
+    const batch: { job: any; review: any; input?: ReturnType<typeof embeddingInput> }[] = [];
+    let bound = 0;
+    const seenInputs = new Set<string>();
+    for (let i = 0; i < (kind === 'embedding' ? 32 : 10); i++) {
+      const job = await claimReviewJob(tenantId, appId, kind);
+      if (!job) break;
+      try {
+        const current = await currentReview(job, tenantId, appId);
+        if (!current) { await transitionJob(job, 'leased', 'obsolete'); continue; }
+        const { review } = current;
+        if (kind === 'classification' && review.analysisStatus === 'classified' && review.analysisContentHash === job.inputHash) {
+          await transitionJob(job, 'leased', 'done'); continue;
+        }
+        if (kind === 'classification') validateInputs([{ id: String(review._id), text: review.comment }]);
+        if (kind === 'embedding' && await AIEvidenceModel.exists({ _id: job._id, tenantId, appId })) {
+          await AIEvidenceModel.updateOne({ _id: job._id, tenantId, appId }, { $set: evidenceMetadata(review) });
+          await transitionJob(job, 'leased', 'done'); continue;
+        }
+        const input = kind === 'embedding' ? embeddingInput(review.comment) : undefined;
+        if (input) {
+          const cached = await AIEvidenceModel.findOne({ tenantId, appId, profileId: PROFILE_ID, inputHash: input.inputHash }).select('+vector');
+          if (cached?.vector?.length === 512 && cached.vector.every(Number.isFinite) && cached.vector.some(x => x !== 0)) {
+            await ensureStorageBudget(0.8, 1);
+            await claimPipelineSlot('evidence', job._id);
+            await saveEvidence(job, review, cached.vector);
+            await transitionJob(job, 'leased', 'done'); continue;
+          }
+        }
+        const additional = input && !seenInputs.has(input.inputHash) ? input.tokenBound : 0;
+        if (input && bound + additional > 25000) {
+          await transitionJob(job, 'leased', 'pending', { availableAt: new Date() }); break;
+        }
+        bound += additional;
+        if (input) seenInputs.add(input.inputHash);
+        batch.push({ job, review, input });
+      } catch (error) {
+        const code = error instanceof AIError ? safeAIError(error) : 'AI_USAGE_UNAVAILABLE';
+        await transitionJob(job, 'leased', analysisFailureStatus(code), { errorCode: code, availableAt: new Date(Date.now() + 2 * 3600000) });
+        if (kind === 'classification' && code === 'AI_INVALID_INPUT') {
+          await ReviewModel.updateOne({ _id: job.reviewId, user: tenantId, appId, contentHash: job.inputHash }, {
+            $set: { analysisStatus: 'failed', analysisErrorCode: code },
+          }).catch(() => console.warn('review_status_write_failed'));
+        }
+      }
+    }
+    if (!batch.length) continue;
+    const context = { tenantId, actorUid: owner.uid, appIds: [appId], deadlineAt: Math.min(deadlineAt, Date.now() + 270000) };
+    let calling = false;
+    let reservation: Awaited<ReturnType<typeof reserveUsage>> | undefined;
+    try {
+      // Re-read owner after claiming, not from any model/job-supplied identity.
+      const fresh = await UserModel.findOne({ _id: tenantId, uid: owner.uid, 'apps._id': appId });
+      if (!fresh || !ownerEnabled(fresh.uid)) throw new AIError('AI_DISABLED');
+      if (kind === 'embedding') {
+        const config = embeddingConfig(fresh.uid);
+        await ensureStorageBudget(0.8, batch.length);
+        for (const item of batch) await claimPipelineSlot('evidence', item.job._id);
+        reservation = await reserveUsage(context, config, { inputTokens: bound, outputTokens: 0 });
+      } else classificationConfig(fresh.uid);
+      if (Date.now() + 25000 > deadlineAt) throw new AIError('AI_TIME_BUDGET');
+      for (const { job } of batch) {
+        if (!await transitionJob(job, 'leased', 'calling', reservation ? { reservationId: reservation.id } : {})) throw new Error('LEASE_LOST');
+      }
+      calling = true;
+      if (kind === 'classification') {
+        const results = await analyzeReviews(batch.map(({ review }) => ({ id: String(review._id), text: review.comment,
+          appId, contentHash: reviewHash(review.comment) })), context);
+        for (const { job, review } of batch) {
+          const updated = results.find(r => String(r._id) === String(review._id));
+          if (await transitionJob(job, 'calling', updated ? 'done' : 'obsolete')) {
+            if (updated) {
+              await enqueueReviewJobs(updated, fresh.uid); // Refresh evidence metadata without another model call.
+              const eligible = await consumeReviewNotification(tenantId, appId, updated);
+              if (eligible && notify && job.notifyOwner && new Date(updated.date).getTime() >= Date.now() - 86400000) await notify(updated, fresh);
+            }
+          }
+        }
+      } else {
+        const unique = [...new Map(batch.map(item => [item.input!.inputHash, item.input!.text])).entries()];
+        const response = await observeModelOperation(context, batch.length, { model: EMBEDDING_PROFILE.model },
+          attempt => attempt(unique.length, 0, () => embed(unique.map(([, text]) => text))), 'review.embedding');
+        await settleUsage(reservation!, response.usage);
+        reservation = undefined;
+        for (let i = 0; i < batch.length; i++) {
+          const { job } = batch[i];
+          const current = await currentReview(job, tenantId, appId);
+          const ownedLease = await AIJobModel.exists({ _id: job._id, tenantId, appId, state: 'calling',
+            leaseToken: job.leaseToken, leaseUntil: { $gt: new Date() } });
+          if (!current || !ownedLease) { await transitionJob(job, 'calling', 'obsolete'); continue; }
+          await saveEvidence(job, current.review, response.vectors[unique.findIndex(([key]) => key === job.inputHash)]);
+          await transitionJob(job, 'calling', 'done');
+        }
+      }
+    } catch (error) {
+      if (reservation) {
+        if (calling) await settleUsage(reservation).catch(() => undefined);
+        else await cancelUsage(reservation).catch(() => undefined);
+      }
+      const code = error instanceof AIError ? safeAIError(error) : 'AI_PERSISTENCE_FAILED';
+      // Usage-store failure can happen AFTER a billed call during settlement.
+      // Only a proven zero-attempt classification failure may be retried here.
+      const safeDefer = !calling || (kind === 'classification' && error instanceof AIError && error.providerAttempts === 0);
+      for (const { job } of batch) {
+        // Handle a partial leased -> calling transition before any provider call.
+        for (const from of ['leased', 'calling']) await transitionJob(job, from, safeDefer ? 'deferred' : 'uncertain', {
+          errorCode: code, availableAt: new Date(Date.now() + 2 * 3600000),
+        });
+      }
+      console.warn('review_job_failed', { kind, code, calls_may_have_started: calling });
+    }
+  }
+}
