@@ -13,7 +13,9 @@
     "backfill:reviews": "ts-node -r tsconfig-paths/register src/evaluation/backfill-cli.ts",
     "test:integration:reviews": "ts-node -r tsconfig-paths/register src/evaluation/pipeline-integration.ts",
     "work:reviews": "ts-node -r tsconfig-paths/register src/evaluation/review-worker-cli.ts",
-    "search:setup": "ts-node -r tsconfig-paths/register src/evaluation/vector-setup-cli.ts"
+    "search:setup": "ts-node -r tsconfig-paths/register src/evaluation/vector-setup-cli.ts",
+    "eval:retrieval": "ts-node -r tsconfig-paths/register src/evaluation/retrieval-cli.ts",
+    "eval:retrieval:live": "ts-node -r tsconfig-paths/register src/evaluation/retrieval-live.ts"
   },
   "engines": {
     "node": ">=22.0.0"

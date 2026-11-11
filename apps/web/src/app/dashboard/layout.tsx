@@ -9,6 +9,7 @@ import { getUser } from "@/lib/db/user";
 import { formatSubscription } from "@/lib/models/server/subscription";
 import { formatUser } from "@/lib/models/server/user";
 import { checkAuth } from "@/lib/services/middleware";
+import { semanticSearchEnabled } from '@/lib/search/access';
 import { Container, Box, Typography } from "@mui/material";
 
 export const metadata: Metadata = { title: 'Dashboard', robots: { index: false, follow: false } };
@@ -55,7 +56,7 @@ export default async function DashboardLayout({
                     </Typography>
                 </Box>
 
-                <DashboardTabs user={user} />
+                <DashboardTabs user={user} semanticSearchEnabled={semanticSearchEnabled(userClaims?.uid || '')} />
 
                 <DashboardUserProvider user={user}>
                     <SubscriptionProvider subscription={subscription}>

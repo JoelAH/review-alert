@@ -16,6 +16,8 @@
     "test:web": "npm run test --workspace @appreviewquest/web --",
     "test:api": "npm run test --workspace @appreviewquest/api --",
     "eval:classification": "npm run eval:classification --workspace @appreviewquest/api --",
+    "eval:retrieval": "npm run eval:retrieval --workspace @appreviewquest/api --",
+    "eval:retrieval:live": "npm run eval:retrieval:live --workspace @appreviewquest/api --",
     "backfill:reviews": "npm run backfill:reviews --workspace @appreviewquest/api --",
     "work:reviews": "npm run work:reviews --workspace @appreviewquest/api --",
     "test:integration:reviews": "npm run test:integration:reviews --workspace @appreviewquest/api --",

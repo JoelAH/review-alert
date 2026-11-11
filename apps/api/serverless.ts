@@ -2,6 +2,7 @@ import type { AWS } from '@serverless/typescript';
 
 import updateReviews from '@functions/updateReviews';
 import scheduleReviews from '@functions/schedule';
+import searchReviews from '@functions/searchReviews';
 
 const serverlessConfiguration: AWS = {
   service: 'review-alert-api',
@@ -35,6 +36,8 @@ const serverlessConfiguration: AWS = {
       AI_CLASSIFICATION_ENABLED: '${env:AI_CLASSIFICATION_ENABLED, "false"}',
       AI_REVIEW_JOBS_ENABLED: '${env:AI_REVIEW_JOBS_ENABLED, "false"}',
       AI_EMBEDDINGS_ENABLED: '${env:AI_EMBEDDINGS_ENABLED, "false"}',
+      AI_SEMANTIC_SEARCH_ENABLED: '${env:AI_SEMANTIC_SEARCH_ENABLED, "false"}',
+      AI_SEARCH_MIN_SCORE: '${env:AI_SEARCH_MIN_SCORE, "0.69"}',
       AI_EMBEDDING_MAX_DB_BYTES: '${env:AI_EMBEDDING_MAX_DB_BYTES, ""}',
       AI_CLASSIFICATION_MODEL: '${env:AI_CLASSIFICATION_MODEL, "gpt-6-luna"}',
       AI_OWNER_UIDS: '${env:AI_OWNER_UIDS, ""}',
@@ -55,11 +58,12 @@ const serverlessConfiguration: AWS = {
     }
   },
   // import the function via paths
-  functions: { updateReviews, scheduleReviews },
+  functions: { updateReviews, scheduleReviews, searchReviews },
   resources: {
     extensions: {
       UpdateReviewsLambdaFunction: { Properties: { Runtime: 'nodejs22.x' } },
       ScheduleReviewsLambdaFunction: { Properties: { Runtime: 'nodejs22.x' } },
+      SearchReviewsLambdaFunction: { Properties: { Runtime: 'nodejs22.x' } },
     },
   },
   package: { individually: true },

@@ -4,7 +4,7 @@ import type { AIErrorCode } from '../ai/errors';
 export interface AIRun {
   _id: string; // Same execution ID used in logs and LangSmith.
   tenantId: mongoose.Types.ObjectId;
-  operation: 'review.classification' | 'review.embedding';
+  operation: 'review.classification' | 'review.embedding' | 'search.embedding';
   status: 'completed' | 'failed' | 'deferred';
   model?: string;
   promptVersion: string;
@@ -27,7 +27,7 @@ const count = { type: Number, required: true, min: 0 };
 const schema = new mongoose.Schema<AIRun>({
   _id: { type: String, required: true },
   tenantId: { type: mongoose.Schema.Types.ObjectId, required: true },
-  operation: { type: String, enum: ['review.classification', 'review.embedding'], required: true },
+  operation: { type: String, enum: ['review.classification', 'review.embedding', 'search.embedding'], required: true },
   status: { type: String, enum: ['completed', 'failed', 'deferred'], required: true },
   model: { type: String, maxlength: 80 },
   promptVersion: { type: String, required: true },

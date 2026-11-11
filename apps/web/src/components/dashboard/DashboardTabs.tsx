@@ -19,6 +19,7 @@ const TAB_ROUTES = [
     { label: 'Quests', path: '/dashboard/quests' },
     { label: 'Progress', path: '/dashboard/progress' },
     { label: 'Command Center', path: '/dashboard/command-center' },
+    { label: 'Search reviews', path: '/dashboard/search' },
 ] as const;
 
 function getTabIndex(pathname: string): number {
@@ -26,13 +27,14 @@ function getTabIndex(pathname: string): number {
     return index === -1 ? 0 : index;
 }
 
-export default function DashboardTabs({ user }: { user: User | null }) {
+export default function DashboardTabs({ user, semanticSearchEnabled = false }: { user: User | null; semanticSearchEnabled?: boolean }) {
     const pathname = usePathname();
     const router = useRouter();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
-    const currentTab = getTabIndex(pathname);
+    const index = getTabIndex(pathname);
+    const currentTab = index === 4 && !semanticSearchEnabled ? 0 : index;
 
     const [questCounts, setQuestCounts] = useState({
         open: 0,
@@ -74,7 +76,7 @@ export default function DashboardTabs({ user }: { user: User | null }) {
                 value={currentTab}
                 onChange={handleChange}
                 aria-label="dashboard tabs"
-                variant={isMobile ? 'fullWidth' : 'standard'}
+                variant={isMobile ? (semanticSearchEnabled ? 'scrollable' : 'fullWidth') : 'standard'}
                 sx={{
                     '& .MuiTab-root': {
                         textTransform: 'none',
@@ -113,6 +115,7 @@ export default function DashboardTabs({ user }: { user: User | null }) {
                 />
                 <Tab label="Progress" id="dashboard-tab-2" aria-controls="dashboard-tabpanel-2" />
                 <Tab label="Command Center" id="dashboard-tab-3" aria-controls="dashboard-tabpanel-3" />
+                {semanticSearchEnabled && <Tab label="Search reviews" id="dashboard-tab-4" aria-controls="dashboard-tabpanel-4" />}
             </Tabs>
         </Box>
     );

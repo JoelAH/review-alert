@@ -16,14 +16,14 @@ const dotted = (time: number, id: string) => new Date(time).toISOString().replac
 // Manual instrumentation deliberately leaves automatic LangChain tracing disabled.
 export async function observeModelOperation<T>(context: AIContext, count: number, config: Pick<ClassificationConfig, 'model'>,
   work: (attempt: <R extends AttemptResult>(batchCount: number, retry: number, call: () => Promise<R>) => Promise<R>) => Promise<T>,
-  operation: 'review.classification' | 'review.embedding' = 'review.classification') {
+  operation: 'review.classification' | 'review.embedding' | 'search.embedding' = 'review.classification') {
   const id = randomUUID();
   const start = Date.now();
   const order = dotted(start, id);
   const children: RunCreate[] = [];
   let inputTokens = 0, outputTokens = 0, unknownUsageAttempts = 0;
   let errorCode: AIErrorCode | undefined;
-  const isEmbedding = operation === 'review.embedding';
+  const isEmbedding = operation !== 'review.classification';
   const inputRate = isEmbedding ? 0.02 : 0.10;
   const outputRate = isEmbedding ? 0 : 0.50;
   const base = { model: config.model, ls_provider: 'openai', ls_model_name: config.model,
@@ -63,7 +63,8 @@ export async function observeModelOperation<T>(context: AIContext, count: number
   }
   finally {
     const completedAt = Date.now();
-    const metadata = { ...base, execution_id: id, review_count: count, attempts: children.length,
+    const metadata = { ...base, execution_id: id,
+      ...(operation === 'search.embedding' ? { query_count: count } : { review_count: count }), attempts: children.length,
       latency_ms: completedAt - start, input_tokens: inputTokens, output_tokens: outputTokens,
       unknown_usage_attempts: unknownUsageAttempts,
       estimated_known_cost_usd: (inputTokens * inputRate + outputTokens * outputRate) / 1000000,
@@ -71,7 +72,7 @@ export async function observeModelOperation<T>(context: AIContext, count: number
     // Always retain safe operational evidence in the existing Lambda log stream.
     console.info(isEmbedding ? 'ai_embedding' : 'ai_classification', metadata);
     await saveClassificationRun({ executionId: id, tenantId: context.tenantId, model: config.model, operation,
-      reviewCount: count, attempts: children.length,
+      reviewCount: operation === 'search.embedding' ? 0 : count, attempts: children.length,
       retries: children.filter(child => child.extra?.metadata?.retry > 0).length,
       inputTokens, outputTokens, unknownUsageAttempts,
       estimatedKnownCostUsd: metadata.estimated_known_cost_usd, errorCode,

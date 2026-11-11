@@ -19,6 +19,21 @@ beforeEach(() => {
 });
 afterEach(() => { process.env = original; });
 
+it('traces search embeddings with the embedding rate and query counts, without query content', async () => {
+  (global.fetch as jest.Mock).mockResolvedValue(new Response('{}', { status: 200 }));
+  await observeModelOperation(context, 1, { model: 'text-embedding-3-small' }, attempt =>
+    attempt(1, 0, async () => ({ usage: { inputTokens: 10, outputTokens: 0 } })), 'search.embedding');
+  const body = requestBody((global.fetch as jest.Mock).mock.calls[0][1].body);
+  expect(body.post[0]).toMatchObject({ name: 'search.embedding', extra: { metadata: { query_count: 1 } } });
+  expect(body.post[1]).toMatchObject({ run_type: 'embedding', extra: { metadata: {
+    usage_metadata: { input_tokens: 10 },
+  } } });
+  expect(body.post[1].extra.metadata.usage_metadata.total_cost).toBeCloseTo(0.0000002, 12);
+  expect((AIRunModel.updateOne as jest.Mock).mock.calls[0][1].$setOnInsert).toMatchObject({
+    operation: 'search.embedding', reviewCount: 0, schemaVersion: 'embedding-response-v1',
+  });
+});
+
 it('sends a completed parent and model span through the actual SDK in one awaited request, without content or identity', async () => {
   let complete!: () => void;
   const sent = new Promise<void>(r => { complete = r; });

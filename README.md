@@ -62,6 +62,16 @@ Classification also saves compact tenant-owned summaries in MongoDB's `ai_runs`,
 
 [Feature 06A](docs/FEATURE_06A_VECTOR_INDEX_SETUP.md) starts semantic search in a small step: `npm run search:setup` prints the proposed index JSON offline. `--check` is an explicitly configured read-only diagnostic. Neither command creates an index or calls OpenAI; retrieval and the search UI are later steps.
 
+[Feature 06B](docs/FEATURE_06B_REVIEW_RETRIEVAL.md) adds backend retrieval for an existing query vector, with tenant/app filtering and live source validation. It is covered by mocked-boundary tests; real Atlas verification, query embeddings, the authenticated API, and the UI are still pending.
+
+[Feature 06C](docs/FEATURE_06C_SEARCH_API.md) connects questions to retrieval through a private authenticated Lambda API. Reuses embedding budgets and metadata-only tracing, with ten searches per tenant per minute and a bounded warm vector cache. Implemented and tested locally; rollout remains disabled and real Atlas verification/UI are pending.
+
+[Feature 06D (UI)](docs/FEATURE_06D_SEARCH_UI.md) adds a pilot-gated Search reviews tab with app/question/rating/version inputs and evidence references. A same-origin, session-authenticated web proxy keeps the backend key on the server; embedding and vector search stay in Lambda. Both web/API flags default off. Live Atlas checks, hybrid retrieval, and quality evaluation remain pending.
+
+[Feature 06E](docs/FEATURE_06E_RETRIEVAL_EVALUATION.md) adds `npm run eval:retrieval`: an offline scoring smoke test, recorded-ranking scoring, and baseline comparison for 30 synthetic cases. It measures Recall@6, Precision@6, rank quality, and evidence-scope violations. No model/Atlas calls occur; seed labels and real retrieval quality remain unverified.
+
+[Feature 06F](docs/FEATURE_06F_LIVE_RETRIEVAL.md) adds `eval:retrieval:live` for the explicitly enabled `appalert_test` database. The first real Atlas run exposed weak nearest matches for an unrelated query. The [score-filter refinement](docs/FEATURE_06F_SCORE_FILTER.md) adds a configurable pilot floor and a cached-only rerun that now passes the synthetic fixture checks without more AI calls. Independent quality validation and rollout approval remain pending. This CLI never falls back to the application's DB_URI.
+
 ## Independent deployments
 
 Moving to one Git repository does not combine the runtimes:

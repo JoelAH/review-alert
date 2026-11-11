@@ -8,7 +8,7 @@ type RunSummary = {
   executionId: string;
   tenantId: string;
   model?: string;
-  operation?: 'review.classification' | 'review.embedding';
+  operation?: 'review.classification' | 'review.embedding' | 'search.embedding';
   reviewCount: number;
   attempts: number;
   retries: number;
@@ -35,8 +35,8 @@ export async function saveClassificationRun(run: RunSummary): Promise<boolean> {
       operation: run.operation || 'review.classification',
       status: run.errorCode ? analysisFailureStatus(run.errorCode) : 'completed',
       ...(run.model ? { model: run.model } : {}),
-      promptVersion: run.operation === 'review.embedding' ? EMBEDDING_PROFILE.pipelineVersion : CLASSIFICATION_PROMPT_VERSION,
-      schemaVersion: run.operation === 'review.embedding' ? 'embedding-response-v1' : CLASSIFICATION_SCHEMA_VERSION,
+      promptVersion: run.operation?.endsWith('.embedding') ? EMBEDDING_PROFILE.pipelineVersion : CLASSIFICATION_PROMPT_VERSION,
+      schemaVersion: run.operation?.endsWith('.embedding') ? 'embedding-response-v1' : CLASSIFICATION_SCHEMA_VERSION,
       reviewCount: run.reviewCount,
       attempts: run.attempts,
       retries: run.retries,
