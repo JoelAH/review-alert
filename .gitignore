@@ -39,6 +39,7 @@ next-env.d.ts
 # Lambda packaging and local workers
 .serverless/
 .esbuild/
+.document-worker/
 .webpack/
 apps/api/lib/
 _warmup/

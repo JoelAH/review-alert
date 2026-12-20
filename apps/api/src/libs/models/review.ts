@@ -47,9 +47,8 @@ export const ReviewSchema = new Schema({
   updatedAt: { type: Date, default: Date.now }
 });
 
-ReviewSchema.pre("save", function (next) {
+ReviewSchema.pre("save", function() {
   this.updatedAt = new Date();
-  next();
 });
 
 export type Review = {

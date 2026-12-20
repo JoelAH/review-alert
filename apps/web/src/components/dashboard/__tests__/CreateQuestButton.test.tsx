@@ -81,9 +81,8 @@ describe('CreateQuestButton', () => {
   it('renders quest created button when quest already exists', () => {
     renderWithTheme(<CreateQuestButton review={mockReviewWithQuest} />);
     
-    const button = screen.getByRole('button', { name: /quest created/i });
-    expect(button).toBeInTheDocument();
-    expect(button).toBeDisabled();
+    expect(screen.getByText('Quest Created')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /create quest/i })).not.toBeInTheDocument();
   });
 
   it('renders disabled button when disabled prop is true', () => {
@@ -111,7 +110,7 @@ describe('CreateQuestButton', () => {
     
     expect(screen.getByTestId('initial-title')).toHaveTextContent('Review: This app has a bug that needs to be fixed urgently');
     expect(screen.getByTestId('initial-details')).toHaveTextContent('From review by John Doe:');
-    expect(screen.getByTestId('initial-type')).toHaveTextContent('BUG_FIX');
+    expect(screen.getByTestId('initial-type')).toHaveTextContent('BUG');
     expect(screen.getByTestId('initial-priority')).toHaveTextContent('HIGH');
   });
 
@@ -153,10 +152,11 @@ describe('CreateQuestButton', () => {
   it('handles quest creation failure', async () => {
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     
-    // Mock failed quest creation
+    // A non-retryable rejection exercises the error UI without waiting for service backoff.
     mockFetch.mockResolvedValueOnce({
       ok: false,
-      status: 500,
+      status: 400,
+      json: async () => ({ error: 'Invalid quest' }),
     } as Response);
 
     renderWithTheme(<CreateQuestButton review={mockReview} />);
@@ -171,7 +171,7 @@ describe('CreateQuestButton', () => {
       expect(mockFetch).toHaveBeenCalledTimes(1);
     });
 
-    expect(consoleSpy).toHaveBeenCalledWith('Error creating quest:', expect.any(Error));
+    await waitFor(() => expect(consoleSpy).toHaveBeenCalledWith('Error creating quest:', expect.any(Error)));
     
     consoleSpy.mockRestore();
   });
@@ -219,7 +219,7 @@ describe('CreateQuestButton', () => {
   it('does not open modal when quest already exists', () => {
     renderWithTheme(<CreateQuestButton review={mockReviewWithQuest} />);
     
-    const button = screen.getByRole('button', { name: /quest created/i });
+    const button = screen.getByText('Quest Created');
     fireEvent.click(button);
     
     expect(screen.queryByTestId('quest-modal')).not.toBeInTheDocument();

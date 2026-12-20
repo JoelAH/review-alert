@@ -1,0 +1,13 @@
+{
+  "name": "simple-git",
+  "version": "4.3.1",
+  "private": true,
+  "description": "Private CommonJS function-export compatibility adapter for patched simple-git 4 in Serverless v3 tooling",
+  "main": "index.cjs",
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "simple-git-maintained": "npm:simple-git@4.3.0"
+  }
+}

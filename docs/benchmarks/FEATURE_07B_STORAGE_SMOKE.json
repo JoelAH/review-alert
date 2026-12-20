@@ -1,0 +1,66 @@
+{
+  "feature": "07B private document storage",
+  "stage": "dev",
+  "region": "us-east-1",
+  "createdAt": "2026-11-11T15:48:16.642Z",
+  "syntheticFileBytes": 56,
+  "checks": [
+    {
+      "name": "bucket_safeguards",
+      "passed": true
+    },
+    {
+      "name": "cors_preflight",
+      "passed": true
+    },
+    {
+      "name": "signed_upload",
+      "passed": true
+    },
+    {
+      "name": "bounded_read_and_checksum",
+      "passed": true
+    },
+    {
+      "name": "text_envelope",
+      "passed": true
+    },
+    {
+      "name": "overwrite_rejected",
+      "passed": true
+    },
+    {
+      "name": "wrong_checksum_rejected",
+      "passed": true
+    },
+    {
+      "name": "protected_copy",
+      "passed": true
+    },
+    {
+      "name": "protected_copy_retry",
+      "passed": true
+    },
+    {
+      "name": "anonymous_access_denied",
+      "passed": true
+    },
+    {
+      "name": "test_object_removed",
+      "passed": true
+    },
+    {
+      "name": "test_object_removed",
+      "passed": true
+    },
+    {
+      "name": "test_object_removed",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "modelApiCalls": 0,
+  "productionDeployment": false,
+  "scope": "Real S3 adapter/protocol test with the operator AWS identity. No deployed Lambda role, application auth, MongoDB quota, or browser UI test.",
+  "resourceIdentifiers": "Bucket/account/policy outputs kept in ignored local configuration, not this report."
+}

@@ -193,10 +193,10 @@ export default function FeedTab({ user, highlightedReviewId, onQuestCountChange 
                             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                 <Box>
                                     <Typography variant="h6" gutterBottom>
-                                        Review Feed
+                                        Latest feedback
                                     </Typography>
                                     <Typography variant="body2" color="text.secondary">
-                                        Monitor feedback from your {user.apps.length} tracked app{user.apps.length > 1 ? 's' : ''}
+                                        Feedback from your {user.apps.length} tracked app{user.apps.length > 1 ? 's' : ''}
                                         {retryCount > 0 && (
                                             <Typography component="span" variant="body2" color="warning.main" sx={{ ml: 1 }}>
                                                 (Retry attempt {retryCount})
@@ -266,7 +266,7 @@ export default function FeedTab({ user, highlightedReviewId, onQuestCountChange 
                         }}>
                             {/* Filters Sidebar - Left side on desktop, top on mobile */}
                             <Box sx={{
-                                width: { xs: '100%', lg: '320px' },
+                                width: { xs: '100%', lg: '264px' },
                                 flexShrink: 0,
                                 position: { lg: 'sticky' },
                                 top: { lg: 24 },
@@ -291,7 +291,7 @@ export default function FeedTab({ user, highlightedReviewId, onQuestCountChange 
                             <Box sx={{
                                 flex: 1,
                                 minWidth: 0, // Prevents flex item from overflowing
-                                maxWidth: { lg: 'calc(100% - 344px)' } // Account for sidebar width + gap
+                                maxWidth: { lg: 'calc(100% - 288px)' } // Account for sidebar width + gap
                             }}>
                                 {/* Reviews List - Use virtual scrolling for large lists */}
                                 {visibleReviews.length > 0 && (

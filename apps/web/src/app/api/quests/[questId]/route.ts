@@ -24,7 +24,7 @@ async function authenticateUser() {
   initAdminApp();
 
   // Verify authentication via session cookie
-  const sessionCookie = cookies().get(CONSTANTS.sessionCookieName)?.value;
+  const sessionCookie = (await cookies()).get(CONSTANTS.sessionCookieName)?.value;
   if (!sessionCookie) {
     throw new Error("Unauthorized - No session cookie");
   }
@@ -53,11 +53,11 @@ async function authenticateUser() {
 // PUT - Update quest state and other properties
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { questId: string } }
+  { params }: { params: Promise<{ questId: string }> }
 ) {
   try {
     const user = await authenticateUser();
-    const { questId } = params;
+    const { questId } = await params;
 
     // Validate questId
     if (!questId || typeof questId !== 'string') {
@@ -250,11 +250,11 @@ export async function PUT(
 // DELETE - Remove quest
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { questId: string } }
+  { params }: { params: Promise<{ questId: string }> }
 ) {
   try {
     const user = await authenticateUser();
-    const { questId } = params;
+    const { questId } = await params;
 
     // Validate questId
     if (!questId || typeof questId !== 'string') {

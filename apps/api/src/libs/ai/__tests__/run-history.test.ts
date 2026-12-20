@@ -12,6 +12,13 @@ beforeEach(() => {
   jest.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
+it('accepts backward-compatible search embedding history with embedding version metadata', async () => {
+  await saveClassificationRun({ ...run, operation: 'search.embedding', model: 'text-embedding-3-small', reviewCount: 0 });
+  const record = (AIRunModel.updateOne as jest.Mock).mock.calls[0][1].$setOnInsert;
+  expect(record).toMatchObject({ operation: 'search.embedding', reviewCount: 0, schemaVersion: 'embedding-response-v1' });
+  expect(new AIRunModel({ _id: run.executionId, ...record }).validateSync()).toBeUndefined();
+});
+
 it('stores an allowlisted tenant-owned summary, excluding content and arbitrary metadata', async () => {
   await expect(saveClassificationRun({ ...run, reviewText: 'secret-text', actorUid: 'private-firebase-uid',
     rawError: 'Bearer secret-key' } as any)).resolves.toBe(true);

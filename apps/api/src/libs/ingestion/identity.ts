@@ -8,6 +8,12 @@ export const normalizedText = (text: string) => text.normalize('NFC').replace(/\
 export const reviewHash = (text: string) => hash('review-text-v1', normalizedText(text));
 export const EMBEDDING_PROFILE = { provider: 'openai', model: 'text-embedding-3-small', dimensions: 512, pipelineVersion: 'review-redacted-nfc-v1' } as const;
 export const PROFILE_ID = hash(EMBEDDING_PROFILE);
+export const DOCUMENT_EMBEDDING_PROFILE = { ...EMBEDDING_PROFILE, pipelineVersion: 'document-redacted-nfc-v1' } as const;
+export const DOCUMENT_PROFILE_ID = hash(DOCUMENT_EMBEDDING_PROFILE);
+export function documentEmbeddingInput(text: string) {
+  const input = embeddingInput(text);
+  return { ...input, inputHash: hash(DOCUMENT_EMBEDDING_PROFILE, input.text) };
+}
 export function embeddingInput(text: string) {
   const input = normalizedText(redactReview(normalizedText(text)));
   // Byte count is a conservative admission bound, not an exact tokenizer count.

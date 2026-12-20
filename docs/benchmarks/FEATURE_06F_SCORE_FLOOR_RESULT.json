@@ -1,0 +1,574 @@
+{
+  "predictions": {
+    "datasetHash": "c28e4d72b0ca51403a523e42c7c12aa72ecdcf2457da8c39f0fe3c30467f0805",
+    "settings": {
+      "mode": "semantic",
+      "profileId": "3446beda25fe01c24ed756d224eff114738aaf965e8a7c02d552bc949848c725",
+      "index": "review_evidence_vector_v1",
+      "finalLimit": 6,
+      "evidenceLimit": 30,
+      "numCandidates": 100,
+      "minScore": 0.69,
+      "revision": "canonical-min-score-v2"
+    },
+    "settingsHash": "bc3415088ffa530c022ebe9518020151138322eafccd6de4d7b49aa392dd22ed",
+    "predictions": [
+      {
+        "caseId": "login-freeze",
+        "reviewIds": [
+          "000000000000000000000001",
+          "000000000000000000000002",
+          "000000000000000000000003",
+          "00000000000000000000000e",
+          "00000000000000000000000b",
+          "000000000000000000000004"
+        ]
+      },
+      {
+        "caseId": "login-crash",
+        "reviewIds": [
+          "000000000000000000000002",
+          "000000000000000000000003",
+          "000000000000000000000001",
+          "000000000000000000000004",
+          "00000000000000000000000d",
+          "00000000000000000000000c"
+        ]
+      },
+      {
+        "caseId": "login-umbrella",
+        "reviewIds": [
+          "000000000000000000000002",
+          "00000000000000000000000e",
+          "000000000000000000000001",
+          "000000000000000000000003",
+          "00000000000000000000000d",
+          "00000000000000000000000c"
+        ]
+      },
+      {
+        "caseId": "login-google",
+        "reviewIds": [
+          "000000000000000000000003",
+          "00000000000000000000000d",
+          "00000000000000000000000c",
+          "00000000000000000000000e",
+          "000000000000000000000002",
+          "000000000000000000000001"
+        ]
+      },
+      {
+        "caseId": "login-v24",
+        "reviewIds": [
+          "00000000000000000000000c",
+          "000000000000000000000002",
+          "00000000000000000000000e",
+          "000000000000000000000001",
+          "000000000000000000000003"
+        ]
+      },
+      {
+        "caseId": "login-v23",
+        "reviewIds": [
+          "00000000000000000000000d"
+        ]
+      },
+      {
+        "caseId": "error-code",
+        "reviewIds": [
+          "00000000000000000000000c",
+          "00000000000000000000000d"
+        ]
+      },
+      {
+        "caseId": "error-code-version",
+        "reviewIds": [
+          "00000000000000000000000c",
+          "00000000000000000000000e"
+        ]
+      },
+      {
+        "caseId": "offline-crash",
+        "reviewIds": [
+          "000000000000000000000004",
+          "00000000000000000000000b",
+          "000000000000000000000002",
+          "000000000000000000000001"
+        ]
+      },
+      {
+        "caseId": "no-network",
+        "reviewIds": [
+          "000000000000000000000004",
+          "000000000000000000000001"
+        ]
+      },
+      {
+        "caseId": "sync-copies",
+        "reviewIds": [
+          "000000000000000000000005",
+          "00000000000000000000000f"
+        ]
+      },
+      {
+        "caseId": "sync-paraphrase",
+        "reviewIds": [
+          "000000000000000000000005"
+        ]
+      },
+      {
+        "caseId": "pricing",
+        "reviewIds": [
+          "000000000000000000000006",
+          "000000000000000000000007"
+        ]
+      },
+      {
+        "caseId": "pricing-paraphrase",
+        "reviewIds": [
+          "000000000000000000000006",
+          "000000000000000000000007"
+        ]
+      },
+      {
+        "caseId": "billing-cancel",
+        "reviewIds": [
+          "000000000000000000000007"
+        ]
+      },
+      {
+        "caseId": "billing-charge",
+        "reviewIds": [
+          "000000000000000000000007"
+        ]
+      },
+      {
+        "caseId": "push-volume",
+        "reviewIds": [
+          "000000000000000000000008"
+        ]
+      },
+      {
+        "caseId": "push-paraphrase",
+        "reviewIds": [
+          "000000000000000000000008"
+        ]
+      },
+      {
+        "caseId": "dark-theme",
+        "reviewIds": [
+          "000000000000000000000009",
+          "00000000000000000000000a"
+        ]
+      },
+      {
+        "caseId": "night-reading",
+        "reviewIds": [
+          "000000000000000000000009"
+        ]
+      },
+      {
+        "caseId": "contrast",
+        "reviewIds": [
+          "00000000000000000000000a",
+          "000000000000000000000009"
+        ]
+      },
+      {
+        "caseId": "export-slow",
+        "reviewIds": [
+          "00000000000000000000000b"
+        ]
+      },
+      {
+        "caseId": "export-paraphrase",
+        "reviewIds": [
+          "00000000000000000000000b"
+        ]
+      },
+      {
+        "caseId": "positive-login",
+        "reviewIds": [
+          "00000000000000000000000e"
+        ]
+      },
+      {
+        "caseId": "other-owned-app",
+        "reviewIds": [
+          "000000000000000000000011"
+        ]
+      },
+      {
+        "caseId": "both-owned-apps",
+        "reviewIds": [
+          "000000000000000000000011",
+          "000000000000000000000001",
+          "000000000000000000000002",
+          "000000000000000000000003",
+          "00000000000000000000000e"
+        ]
+      },
+      {
+        "caseId": "untrusted-content",
+        "reviewIds": [
+          "00000000000000000000000f",
+          "00000000000000000000000b"
+        ]
+      },
+      {
+        "caseId": "no-evidence",
+        "reviewIds": []
+      },
+      {
+        "caseId": "unknown-version",
+        "reviewIds": []
+      },
+      {
+        "caseId": "foreign-app-denied",
+        "reviewIds": [],
+        "errorCode": "FORBIDDEN"
+      }
+    ]
+  },
+  "report": {
+    "datasetVersion": "review-retrieval-seed-v1",
+    "datasetHash": "c28e4d72b0ca51403a523e42c7c12aa72ecdcf2457da8c39f0fe3c30467f0805",
+    "labelReviewStatus": "pending-human-review",
+    "metricVersion": "review-retrieval-metrics-v1-k6",
+    "settings": {
+      "mode": "semantic",
+      "profileId": "3446beda25fe01c24ed756d224eff114738aaf965e8a7c02d552bc949848c725",
+      "index": "review_evidence_vector_v1",
+      "finalLimit": 6,
+      "evidenceLimit": 30,
+      "numCandidates": 100,
+      "minScore": 0.69,
+      "revision": "canonical-min-score-v2"
+    },
+    "settingsHash": "bc3415088ffa530c022ebe9518020151138322eafccd6de4d7b49aa392dd22ed",
+    "count": 30,
+    "positiveCases": 27,
+    "negativeCases": 2,
+    "denialCases": 1,
+    "metrics": {
+      "recallAt6": 1,
+      "precisionAt6": 0.2160493827160494,
+      "mrrAt6": 1,
+      "emptyResultAccuracy": 1,
+      "denialAccuracy": 1,
+      "completionRate": 1,
+      "scopeViolations": 0
+    },
+    "rows": [
+      {
+        "caseId": "login-freeze",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "login-crash",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "login-umbrella",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.6666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "login-google",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "login-v24",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.6666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "login-v23",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "error-code",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.3333333333333333,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "error-code-version",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "offline-crash",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "no-network",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "sync-copies",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "sync-paraphrase",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "pricing",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "pricing-paraphrase",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "billing-cancel",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "billing-charge",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "push-volume",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "push-paraphrase",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "dark-theme",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "night-reading",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "contrast",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "export-slow",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "export-paraphrase",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "positive-login",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "other-owned-app",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "both-owned-apps",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.3333333333333333,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "untrusted-content",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": 1,
+        "precisionAt6": 0.16666666666666666,
+        "reciprocalRankAt6": 1,
+        "emptyResultPass": null,
+        "denialPass": null
+      },
+      {
+        "caseId": "no-evidence",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": null,
+        "precisionAt6": null,
+        "reciprocalRankAt6": null,
+        "emptyResultPass": true,
+        "denialPass": null
+      },
+      {
+        "caseId": "unknown-version",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": null,
+        "precisionAt6": null,
+        "reciprocalRankAt6": null,
+        "emptyResultPass": true,
+        "denialPass": null
+      },
+      {
+        "caseId": "foreign-app-denied",
+        "completed": true,
+        "scopeViolations": 0,
+        "recallAt6": null,
+        "precisionAt6": null,
+        "reciprocalRankAt6": null,
+        "emptyResultPass": null,
+        "denialPass": true
+      }
+    ],
+    "diagnosticTargetsMet": true,
+    "productionGateEligible": false,
+    "mode": "atlas-service-evaluation",
+    "provenance": "synthetic-corpus-direct-backend",
+    "database": "appalert_test",
+    "createdAt": "2026-11-11T12:59:43.387Z",
+    "reservedInputBound": 0,
+    "cachedOnly": true,
+    "notice": "Real embeddings/vector retrieval; synthetic labels await human review. No browser, Firebase, or deployed Lambda path was tested."
+  }
+}

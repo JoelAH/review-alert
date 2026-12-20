@@ -1,0 +1,55 @@
+{
+  "feature": "07D12 local demo launch",
+  "status": "ai-free-upload-extraction-verified",
+  "database": "appalert_test",
+  "selectedOwnerResolved": true,
+  "selectedOwnerVerified": true,
+  "googleProviderConfirmed": true,
+  "apiDatabaseConnected": true,
+  "apiLoopbackListening": true,
+  "webPageObservedInBrowser": true,
+  "aiProviderKeysEmpty": true,
+  "savedEnvironmentFilesChanged": false,
+  "modelApiCalls": 0,
+  "applicationFixtureWritesPerformed": true,
+  "documentUploadsPerformed": true,
+  "knownIssue": "Google popup remained pending in the in-app browser; user asked to sign in using their usual browser.",
+  "fix": "Pending external popup now releases UI controls at the 90-second deadline.",
+  "verification": {
+    "focusedWebTestsPassed": 17,
+    "productionWebSourceTypecheck": "passed",
+    "apiBaselineUnchanged": 578
+  },
+  "remaining": [
+    "Prepare and review the bounded live embedding/search execution through the existing guard; no paid calls approved/executed by this record",
+    "Verify real vector retrieval and source citation",
+    "Cancel and perform scoped cleanup after upload-expiry grace; retain spending/audit records"
+  ],
+  "ownerReportedSignIn": true,
+  "automationBrowserSharesUserSession": false,
+  "lastScopedDatabaseInspection": {
+    "syntheticIdentityPresent": true,
+    "documentCount": 1,
+    "documents": [
+      {
+        "state": "chunked",
+        "sourceMatchesSample": true,
+        "chunkCount": 1,
+        "savedChunkSetPresent": true,
+        "oneExpectedChunk": true,
+        "headingCorrect": true,
+        "quotaReleased": false,
+        "extractionError": null
+      }
+    ],
+    "vectorCount": 0,
+    "demoRunCount": 0,
+    "aiKeyDisabled": true,
+    "externalWrites": 0
+  },
+  "setupFailureDiagnosis": "Observed demo requests returned HTTP 401 before backend setup; no login POST success observed. Google login alone did not establish the demo session cookie.",
+  "sessionFix": "Added explicit completion of persisted Firebase login through the existing verified session route, safe 401/403 feedback, and 401 for expired/revoked cookies. Owner/fresh-login/revocation checks retained.",
+  "ownerReportedTestAppPrepared": true,
+  "ownerReportedChunked": true,
+  "aiFreeUploadExtractionPassed": true
+}

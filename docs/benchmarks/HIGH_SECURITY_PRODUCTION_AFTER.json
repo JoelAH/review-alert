@@ -1,0 +1,334 @@
+{
+  "scope": "PRODUCTION",
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 16,
+      "high": 0,
+      "critical": 0,
+      "total": 16
+    },
+    "dependencies": {
+      "prod": 599,
+      "dev": 1175,
+      "optional": 192,
+      "peer": 24,
+      "peerOptional": 0,
+      "total": 1904
+    }
+  },
+  "packages": [
+    {
+      "name": "@google-cloud/firestore",
+      "severity": "moderate",
+      "nodes": [
+        "apps/api/node_modules/@google-cloud/firestore",
+        "apps/web/node_modules/@google-cloud/firestore"
+      ],
+      "fixAvailable": {
+        "name": "firebase-admin",
+        "version": "14.7.0",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "dependency": "google-gax"
+        }
+      ]
+    },
+    {
+      "name": "@google-cloud/storage",
+      "severity": "moderate",
+      "nodes": [
+        "apps/api/node_modules/@google-cloud/storage",
+        "apps/web/node_modules/@google-cloud/storage"
+      ],
+      "fixAvailable": {
+        "name": "firebase-admin",
+        "version": "14.7.0",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "dependency": "retry-request"
+        },
+        {
+          "dependency": "teeny-request"
+        }
+      ]
+    },
+    {
+      "name": "@middy/validator",
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/@middy/validator"
+      ],
+      "fixAvailable": {
+        "name": "@middy/validator",
+        "version": "7.9.2",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "dependency": "ajv"
+        }
+      ]
+    },
+    {
+      "name": "ajv",
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/ajv"
+      ],
+      "fixAvailable": {
+        "name": "@middy/validator",
+        "version": "7.9.2",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "title": "ajv has ReDoS when using `$data` option",
+          "url": "https://github.com/advisories/GHSA-2g4f-4pwh-qvx6",
+          "severity": "moderate",
+          "affectedRange": ">=7.0.0-alpha.0 <8.18.0"
+        }
+      ]
+    },
+    {
+      "name": "cheerio",
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/cheerio"
+      ],
+      "fixAvailable": {
+        "name": "google-play-scraper",
+        "version": "8.1.0",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "dependency": "cheerio-select"
+        }
+      ]
+    },
+    {
+      "name": "cheerio-select",
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/cheerio-select"
+      ],
+      "fixAvailable": {
+        "name": "google-play-scraper",
+        "version": "8.1.0",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "dependency": "css-select"
+        },
+        {
+          "dependency": "css-what"
+        }
+      ]
+    },
+    {
+      "name": "css-select",
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/css-select"
+      ],
+      "fixAvailable": {
+        "name": "node-html-parser",
+        "version": "9.0.22",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "dependency": "css-what"
+        }
+      ]
+    },
+    {
+      "name": "css-what",
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/css-what"
+      ],
+      "fixAvailable": {
+        "name": "node-html-parser",
+        "version": "9.0.22",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "title": "css-what accepts and re-emits raw CSS structural delimiters in selectors (scope-escape / CSS injection in consumers)",
+          "url": "https://github.com/advisories/GHSA-4x64-245j-54h4",
+          "severity": "moderate",
+          "affectedRange": ">=3.0.0 <8.1.0"
+        },
+        {
+          "title": "css-what: Deeply nested selectors overflow the parser call stack",
+          "url": "https://github.com/advisories/GHSA-2xp8-p559-r942",
+          "severity": "moderate",
+          "affectedRange": ">=2.0.0 <8.1.0"
+        },
+        {
+          "title": "css-what: Serializing deeply nested selector ASTs exhausts the call stack",
+          "url": "https://github.com/advisories/GHSA-9j36-46c5-8qff",
+          "severity": "moderate",
+          "affectedRange": ">=3.0.0 <8.1.0"
+        }
+      ]
+    },
+    {
+      "name": "firebase-admin",
+      "severity": "moderate",
+      "nodes": [
+        "apps/api/node_modules/firebase-admin",
+        "apps/web/node_modules/firebase-admin"
+      ],
+      "fixAvailable": {
+        "name": "firebase-admin",
+        "version": "14.7.0",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "dependency": "@google-cloud/firestore"
+        },
+        {
+          "dependency": "@google-cloud/storage"
+        }
+      ]
+    },
+    {
+      "name": "gaxios",
+      "severity": "moderate",
+      "nodes": [
+        "apps/api/node_modules/@google-cloud/storage/node_modules/gaxios",
+        "apps/api/node_modules/google-gax/node_modules/gaxios",
+        "apps/web/node_modules/@google-cloud/storage/node_modules/gaxios",
+        "apps/web/node_modules/google-gax/node_modules/gaxios",
+        "node_modules/gtoken/node_modules/gaxios"
+      ],
+      "fixAvailable": true,
+      "advisories": [
+        {
+          "dependency": "uuid"
+        }
+      ]
+    },
+    {
+      "name": "google-gax",
+      "severity": "moderate",
+      "nodes": [
+        "apps/api/node_modules/google-gax",
+        "apps/web/node_modules/google-gax"
+      ],
+      "fixAvailable": {
+        "name": "firebase-admin",
+        "version": "14.7.0",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "dependency": "retry-request"
+        },
+        {
+          "dependency": "uuid"
+        }
+      ]
+    },
+    {
+      "name": "google-play-scraper",
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/google-play-scraper"
+      ],
+      "fixAvailable": {
+        "name": "google-play-scraper",
+        "version": "8.1.0",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "dependency": "cheerio"
+        }
+      ]
+    },
+    {
+      "name": "node-html-parser",
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/node-html-parser"
+      ],
+      "fixAvailable": {
+        "name": "node-html-parser",
+        "version": "9.0.22",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "dependency": "css-select"
+        }
+      ]
+    },
+    {
+      "name": "retry-request",
+      "severity": "moderate",
+      "nodes": [
+        "apps/api/node_modules/retry-request",
+        "apps/web/node_modules/retry-request"
+      ],
+      "fixAvailable": {
+        "name": "firebase-admin",
+        "version": "14.7.0",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "dependency": "teeny-request"
+        }
+      ]
+    },
+    {
+      "name": "teeny-request",
+      "severity": "moderate",
+      "nodes": [
+        "apps/api/node_modules/teeny-request",
+        "apps/web/node_modules/teeny-request"
+      ],
+      "fixAvailable": {
+        "name": "firebase-admin",
+        "version": "14.7.0",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "dependency": "uuid"
+        }
+      ]
+    },
+    {
+      "name": "uuid",
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/uuid"
+      ],
+      "fixAvailable": {
+        "name": "firebase-admin",
+        "version": "14.7.0",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        {
+          "title": "uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided",
+          "url": "https://github.com/advisories/GHSA-w5hq-g745-h8pq",
+          "severity": "moderate",
+          "affectedRange": "<11.1.1"
+        }
+      ]
+    }
+  ]
+}

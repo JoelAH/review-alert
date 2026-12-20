@@ -58,9 +58,8 @@ export const UserSchema = new Schema({
   updatedAt: {type: Date, default: new Date()}
 });
 
-UserSchema.pre("save", function(next) {
+UserSchema.pre("save", function() {
   this.updatedAt = new Date();
-  next();
 });
 
 export type User = {

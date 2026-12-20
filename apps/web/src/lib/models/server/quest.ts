@@ -59,9 +59,8 @@ QuestSchema.index({ user: 1, state: 1, priority: 1 });
 QuestSchema.index({ user: 1, createdAt: -1 });
 QuestSchema.index({ reviewId: 1 });
 
-QuestSchema.pre("save", function(next) {
+QuestSchema.pre("save", function() {
   this.updatedAt = new Date();
-  next();
 });
 
 export type Quest = {

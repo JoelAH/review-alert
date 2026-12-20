@@ -1,0 +1,12 @@
+{
+  "feature": "08 assistant statistics",
+  "mode": "read-only-live-smoke",
+  "database": "appalert_test",
+  "ownerVerified": true,
+  "fixtureVerified": true,
+  "total": 0,
+  "days": 0,
+  "aggregationPassed": true,
+  "modelApiCalls": 0,
+  "externalWrites": 0
+}

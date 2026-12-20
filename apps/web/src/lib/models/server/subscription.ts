@@ -14,6 +14,8 @@ export const SubscriptionSchema = new Schema({
     type: String,
     enum: ["active", "cancelled", "expired", "past_due", "paused", "unpaid"],
   },
+  providerUpdatedAt: { type: Date },
+  providerStateRank: { type: Number },
   subscribedAt: { type: Date },
   renewsAt: { type: Date },
   expiresAt: { type: Date },
@@ -22,9 +24,8 @@ export const SubscriptionSchema = new Schema({
   updatedAt: { type: Date, default: () => new Date() },
 });
 
-SubscriptionSchema.pre("save", function (next) {
+SubscriptionSchema.pre("save", function() {
   this.updatedAt = new Date();
-  next();
 });
 
 export type SubscriptionDocument = {
@@ -35,6 +36,8 @@ export type SubscriptionDocument = {
   lemonSqueezySubscriptionId?: string;
   variantId?: string;
   status?: "active" | "cancelled" | "expired" | "past_due" | "paused" | "unpaid";
+  providerUpdatedAt?: Date;
+  providerStateRank?: number;
   subscribedAt?: Date;
   renewsAt?: Date;
   expiresAt?: Date;

@@ -2,6 +2,13 @@ import type { AWS } from '@serverless/typescript';
 
 import updateReviews from '@functions/updateReviews';
 import scheduleReviews from '@functions/schedule';
+import searchReviews from '@functions/searchReviews';
+import documents from '@functions/documents';
+import assistant from '@functions/assistant';
+import assistantWorker from '@functions/assistantWorker';
+
+const documentRole = { 'Fn::If': ['DocumentStoragePolicyConfigured',
+  { 'Fn::GetAtt': ['DocumentExecutionRole', 'Arn'] }, { 'Fn::GetAtt': ['IamRoleLambdaExecution', 'Arn'] }] };
 
 const serverlessConfiguration: AWS = {
   service: 'review-alert-api',
@@ -33,8 +40,21 @@ const serverlessConfiguration: AWS = {
       EMAIL_URL: '${env:EMAIL_URL, ""}',
       EMAIL_API_KEY: '${env:EMAIL_API_KEY, ""}',
       AI_CLASSIFICATION_ENABLED: '${env:AI_CLASSIFICATION_ENABLED, "false"}',
+      AI_ASSISTANT_ENABLED: '${env:AI_ASSISTANT_ENABLED, "false"}',
       AI_REVIEW_JOBS_ENABLED: '${env:AI_REVIEW_JOBS_ENABLED, "false"}',
       AI_EMBEDDINGS_ENABLED: '${env:AI_EMBEDDINGS_ENABLED, "false"}',
+      AI_SEMANTIC_SEARCH_ENABLED: '${env:AI_SEMANTIC_SEARCH_ENABLED, "false"}',
+      AI_SEARCH_MIN_SCORE: '${env:AI_SEARCH_MIN_SCORE, "0.69"}',
+      DOCUMENT_UPLOADS_ENABLED: '${env:DOCUMENT_UPLOADS_ENABLED, "false"}',
+      DOCUMENT_CLEANUP_ENABLED: '${env:DOCUMENT_CLEANUP_ENABLED, "false"}',
+      DOCUMENT_EXTRACTION_ENABLED: '${env:DOCUMENT_EXTRACTION_ENABLED, "false"}',
+      DOCUMENT_RECOVERY_ENABLED: '${env:DOCUMENT_RECOVERY_ENABLED, "false"}',
+      AI_DOCUMENT_EMBEDDINGS_ENABLED: '${env:AI_DOCUMENT_EMBEDDINGS_ENABLED, "false"}',
+      AI_DOCUMENT_SEARCH_ENABLED: '${env:AI_DOCUMENT_SEARCH_ENABLED, "false"}',
+      AI_DOCUMENT_SEARCH_MIN_SCORE: '${env:AI_DOCUMENT_SEARCH_MIN_SCORE, "0.7"}',
+      DOCUMENT_BUCKET_NAME: '${env:DOCUMENT_BUCKET_NAME, ""}',
+      DOCUMENT_BUCKET_REGION: '${env:DOCUMENT_BUCKET_REGION, ""}',
+      DOCUMENT_BUCKET_OWNER: '${env:DOCUMENT_BUCKET_OWNER, ""}',
       AI_EMBEDDING_MAX_DB_BYTES: '${env:AI_EMBEDDING_MAX_DB_BYTES, ""}',
       AI_CLASSIFICATION_MODEL: '${env:AI_CLASSIFICATION_MODEL, "gpt-6-luna"}',
       AI_OWNER_UIDS: '${env:AI_OWNER_UIDS, ""}',
@@ -55,14 +75,32 @@ const serverlessConfiguration: AWS = {
     }
   },
   // import the function via paths
-  functions: { updateReviews, scheduleReviews },
+  functions: { updateReviews, scheduleReviews, searchReviews, documents, assistant, assistantWorker },
   resources: {
+    Conditions: { DocumentStoragePolicyConfigured: { 'Fn::Not': [{ 'Fn::Equals': ['${env:DOCUMENT_STORAGE_POLICY_ARN, ""}', ''] }] } },
+    Resources: { AssistantApiRole: {
+      Type: 'AWS::IAM::Role', Properties: {
+        AssumeRolePolicyDocument: { Version: '2012-10-17', Statement: [{ Effect: 'Allow', Principal: { Service: ['lambda.amazonaws.com'] }, Action: ['sts:AssumeRole'] }] },
+        ManagedPolicyArns: [{ 'Fn::Sub': 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole' }],
+        Policies: [{ PolicyName: 'InvokeOnlyAssistantWorker', PolicyDocument: { Version: '2012-10-17', Statement: [{ Effect: 'Allow', Action: ['lambda:InvokeFunction'], Resource: { 'Fn::GetAtt': ['AssistantWorkerLambdaFunction', 'Arn'] } }] } }],
+      },
+    }, DocumentExecutionRole: {
+      Type: 'AWS::IAM::Role', Condition: 'DocumentStoragePolicyConfigured',
+      Properties: {
+        AssumeRolePolicyDocument: { Version: '2012-10-17', Statement: [{ Effect: 'Allow', Principal: { Service: ['lambda.amazonaws.com'] }, Action: ['sts:AssumeRole'] }] },
+        ManagedPolicyArns: [{ 'Fn::Sub': 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole' }, '${env:DOCUMENT_STORAGE_POLICY_ARN, ""}'],
+      },
+    } },
     extensions: {
       UpdateReviewsLambdaFunction: { Properties: { Runtime: 'nodejs22.x' } },
-      ScheduleReviewsLambdaFunction: { Properties: { Runtime: 'nodejs22.x' } },
+      ScheduleReviewsLambdaFunction: { Properties: { Runtime: 'nodejs22.x', Role: documentRole } },
+      SearchReviewsLambdaFunction: { Properties: { Runtime: 'nodejs22.x' } },
+      DocumentsLambdaFunction: { Properties: { Runtime: 'nodejs22.x', Role: documentRole } },
+      AssistantLambdaFunction: { Properties: { Runtime: 'nodejs22.x' } },
+      AssistantWorkerLambdaFunction: { Properties: { Runtime: 'nodejs22.x' } },
     },
   },
-  package: { individually: true },
+  package: { individually: true, patterns: ['.document-worker/**'] },
   custom: {
     dotenv: { include: [] }, // Only explicitly declared variables enter Lambda.
     esbuild: {

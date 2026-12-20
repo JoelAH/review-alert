@@ -1,0 +1,46 @@
+{
+  "feature": "07D5 document staging preparation",
+  "mode": "read-only-check",
+  "database": "appalert_test",
+  "databaseConnected": true,
+  "storageHeadroom": "unknown",
+  "vectorIndex": "missing",
+  "bucketSafeguards": true,
+  "corsInspected": true,
+  "corsOriginAllowed": false,
+  "checks": [
+    {
+      "name": "isolated_database_connected",
+      "passed": true
+    },
+    {
+      "name": "configured_storage_headroom",
+      "passed": false
+    },
+    {
+      "name": "matching_document_index_ready",
+      "passed": false
+    },
+    {
+      "name": "private_bucket_safeguards",
+      "passed": true
+    },
+    {
+      "name": "planned_browser_origin_allowed",
+      "passed": false
+    }
+  ],
+  "modelApiCalls": 0,
+  "externalWrites": 0,
+  "deploymentPerformed": false,
+  "preflightPassed": false,
+  "liveDemoReady": false,
+  "remainingGates": [
+    "Review actual Atlas tier, remaining cluster-wide index slots and storage headroom.",
+    "Review and authorize any needed index/deployment/CORS changes; no automatic infrastructure changes.",
+    "Verify deployed APIs use the isolated database and scoped execution identity.",
+    "Bind a test app to an authorized staging Firebase session without modifying customer records.",
+    "Add durable run-specific enforcement of two model attempts / 256 input tokens, no paid retries or judge calls.",
+    "Run the real browser flow and verify citations, cancellation and scoped cleanup."
+  ]
+}

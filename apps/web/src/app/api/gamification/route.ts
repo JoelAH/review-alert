@@ -19,7 +19,7 @@ async function authenticateUser() {
   initAdminApp();
 
   // Verify authentication via session cookie
-  const sessionCookie = cookies().get(CONSTANTS.sessionCookieName)?.value;
+  const sessionCookie = (await cookies()).get(CONSTANTS.sessionCookieName)?.value;
   if (!sessionCookie) {
     throw new ApiError("Unauthorized", 401);
   }

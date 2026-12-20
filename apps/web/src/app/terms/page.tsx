@@ -3,7 +3,7 @@ import React from "react";
 
 export const metadata: Metadata = { title: 'Terms of Service', description: 'Terms and responsibilities for using ReviewQuest.', alternates: { canonical: '/terms' } };
 
-export default function TermsOfService(): JSX.Element {
+export default function TermsOfService(): React.JSX.Element {
   const lastUpdated = "November 3, 2025";
   const siteUrl = "https://review-alert.vercel.app"; // Replace with your permanent domain when ready
   const supportEmail = "admin@wimeki.com";

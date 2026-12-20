@@ -1,0 +1,9 @@
+{
+  "name": "decompress",
+  "version": "4.2.2",
+  "private": true,
+  "description": "Private CommonJS compatibility adapter for maintained archive extraction in Serverless v3 tooling",
+  "main": "index.cjs",
+  "engines": { "node": "22.x" },
+  "dependencies": { "@xhmikosr/decompress": "11.1.4" }
+}

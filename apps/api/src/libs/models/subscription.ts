@@ -19,9 +19,8 @@ export const SubscriptionSchema = new Schema({
   updatedAt: { type: Date, default: () => new Date() },
 });
 
-SubscriptionSchema.pre("save", function (next) {
+SubscriptionSchema.pre("save", function() {
   this.updatedAt = new Date();
-  next();
 });
 
 export type SubscriptionStatus =

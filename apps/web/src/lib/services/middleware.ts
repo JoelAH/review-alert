@@ -13,7 +13,7 @@ import { auth } from "firebase-admin";
  */
 export async function checkAuth(isAuthPage?: boolean) {
     initAdminApp();
-    const session = cookies().get(CONSTANTS.sessionCookieName)?.value;
+    const session = (await cookies()).get(CONSTANTS.sessionCookieName)?.value;
 
     let decodedClaims = null;
     

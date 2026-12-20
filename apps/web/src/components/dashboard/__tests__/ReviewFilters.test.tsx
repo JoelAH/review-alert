@@ -68,13 +68,13 @@ describe('ReviewFilters', () => {
 
       await waitFor(() => {
         expect(mockOnFiltersChange).toHaveBeenCalledWith({
-          search: 't'
+          search: 'test'
         });
       });
 
       // Check that the final call includes the full text
       expect(mockOnFiltersChange).toHaveBeenLastCalledWith({
-        search: 't'
+        search: 'test'
       });
     });
 
@@ -103,10 +103,7 @@ describe('ReviewFilters', () => {
       renderWithTheme({ onFiltersChange: mockOnFiltersChange });
 
       const platformSelect = screen.getByLabelText(/platform/i);
-      fireEvent.mouseDown(platformSelect);
-      
-      const googlePlayOption = screen.getByText('Google Play');
-      fireEvent.click(googlePlayOption);
+      fireEvent.change(platformSelect, { target: { value: 'GooglePlay' } });
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
         platform: 'GooglePlay'
@@ -121,10 +118,7 @@ describe('ReviewFilters', () => {
       });
 
       const platformSelect = screen.getByLabelText(/platform/i);
-      fireEvent.mouseDown(platformSelect);
-      
-      const allPlatformsOption = screen.getByText('All Platforms');
-      fireEvent.click(allPlatformsOption);
+      fireEvent.change(platformSelect, { target: { value: 'all' } });
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
         platform: undefined
@@ -138,7 +132,7 @@ describe('ReviewFilters', () => {
       fireEvent.mouseDown(platformSelect);
 
       // Use getAllByText to handle multiple elements with same text
-      expect(screen.getAllByText('All Platforms')).toHaveLength(2); // One in select, one in menu
+      expect(screen.getAllByText('All Platforms')).toHaveLength(1); // One in select, one in menu
       expect(screen.getByText('Google Play')).toBeInTheDocument();
       expect(screen.getByText('Apple App Store')).toBeInTheDocument();
       expect(screen.getByText('Chrome Web Store')).toBeInTheDocument();
@@ -151,10 +145,7 @@ describe('ReviewFilters', () => {
       renderWithTheme({ onFiltersChange: mockOnFiltersChange });
 
       const ratingSelect = screen.getByLabelText(/rating/i);
-      fireEvent.mouseDown(ratingSelect);
-      
-      const fiveStarsOption = screen.getByText('5 Stars');
-      fireEvent.click(fiveStarsOption);
+      fireEvent.change(ratingSelect, { target: { value: '5' } });
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
         rating: 5
@@ -169,10 +160,7 @@ describe('ReviewFilters', () => {
       });
 
       const ratingSelect = screen.getByLabelText(/rating/i);
-      fireEvent.mouseDown(ratingSelect);
-      
-      const allRatingsOption = screen.getByText('All Ratings');
-      fireEvent.click(allRatingsOption);
+      fireEvent.change(ratingSelect, { target: { value: 'all' } });
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
         rating: undefined
@@ -185,7 +173,7 @@ describe('ReviewFilters', () => {
       const ratingSelect = screen.getByRole('combobox', { name: /rating/i });
       fireEvent.mouseDown(ratingSelect);
 
-      expect(screen.getAllByText('All Ratings')).toHaveLength(2);
+      expect(screen.getAllByText('All Ratings')).toHaveLength(1);
       expect(screen.getByText('5 Stars')).toBeInTheDocument();
       expect(screen.getByText('4 Stars')).toBeInTheDocument();
       expect(screen.getByText('3 Stars')).toBeInTheDocument();
@@ -201,10 +189,7 @@ describe('ReviewFilters', () => {
 
       // Find the sentiment select by its role and accessible name
       const sentimentSelect = screen.getByRole('combobox', { name: /sentiment/i });
-      fireEvent.mouseDown(sentimentSelect);
-      
-      const positiveOption = screen.getByText('Positive');
-      fireEvent.click(positiveOption);
+      fireEvent.change(sentimentSelect, { target: { value: 'POSITIVE' } });
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
         sentiment: 'POSITIVE'
@@ -219,10 +204,7 @@ describe('ReviewFilters', () => {
       });
 
       const sentimentSelect = screen.getByRole('combobox', { name: /sentiment/i });
-      fireEvent.mouseDown(sentimentSelect);
-      
-      const allSentimentOption = screen.getByText('All Sentiment');
-      fireEvent.click(allSentimentOption);
+      fireEvent.change(sentimentSelect, { target: { value: 'all' } });
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
         sentiment: undefined
@@ -235,7 +217,7 @@ describe('ReviewFilters', () => {
       const sentimentSelect = screen.getByRole('combobox', { name: /sentiment/i });
       fireEvent.mouseDown(sentimentSelect);
 
-      expect(screen.getAllByText('All Sentiment')).toHaveLength(2);
+      expect(screen.getAllByText('All Sentiment')).toHaveLength(1);
       expect(screen.getByText('Positive')).toBeInTheDocument();
       expect(screen.getByText('Negative')).toBeInTheDocument();
     });
@@ -247,10 +229,7 @@ describe('ReviewFilters', () => {
       renderWithTheme({ onFiltersChange: mockOnFiltersChange });
 
       const questSelect = screen.getByRole('combobox', { name: /quest type/i });
-      fireEvent.mouseDown(questSelect);
-      
-      const bugReportsOption = screen.getByText('Bug Reports');
-      fireEvent.click(bugReportsOption);
+      fireEvent.change(questSelect, { target: { value: 'BUG' } });
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
         quest: 'BUG'
@@ -265,10 +244,7 @@ describe('ReviewFilters', () => {
       });
 
       const questSelect = screen.getByRole('combobox', { name: /quest type/i });
-      fireEvent.mouseDown(questSelect);
-      
-      const allTypesOption = screen.getByText('All Types');
-      fireEvent.click(allTypesOption);
+      fireEvent.change(questSelect, { target: { value: 'all' } });
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
         quest: undefined
@@ -281,7 +257,7 @@ describe('ReviewFilters', () => {
       const questSelect = screen.getByRole('combobox', { name: /quest type/i });
       fireEvent.mouseDown(questSelect);
 
-      expect(screen.getAllByText('All Types')).toHaveLength(2);
+      expect(screen.getAllByText('All Types')).toHaveLength(1);
       expect(screen.getByText('Bug Reports')).toBeInTheDocument();
       expect(screen.getByText('Feature Requests')).toBeInTheDocument();
       expect(screen.getByText('Other')).toBeInTheDocument();
@@ -368,10 +344,7 @@ describe('ReviewFilters', () => {
       });
 
       const sentimentSelect = screen.getByRole('combobox', { name: /sentiment/i });
-      fireEvent.mouseDown(sentimentSelect);
-      
-      const positiveOption = screen.getByText('Positive');
-      fireEvent.click(positiveOption);
+      fireEvent.change(sentimentSelect, { target: { value: 'POSITIVE' } });
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
         platform: 'GooglePlay',

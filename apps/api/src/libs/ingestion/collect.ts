@@ -1,5 +1,5 @@
 import gplay from 'google-play-scraper';
-import apple from 'app-store-scraper';
+import { collectAppleReviews } from './apple-reviews';
 import axios from 'axios';
 import { parse } from 'node-html-parser';
 import { SourceReview, SourceReviewSchema } from './identity';
@@ -26,7 +26,7 @@ export async function collectReviews(store: string, externalAppId: string, curso
     } else if (store === 'AppleStore') {
       const number = next ? Number(next) : 1;
       if (!Number.isInteger(number) || number < 1 || number > 10) throw new Error('COLLECTION_CURSOR');
-      raw = (await apple.reviews({ id: externalAppId, sort: apple.sort.RECENT, page: number, requestOptions: { timeout: 10000 } }) || []).slice(0, 100);
+      raw = await collectAppleReviews(externalAppId, number);
       next = raw.length && number < 10 ? String(number + 1) : undefined;
     } else {
       if (next || !/^(?:[a-zA-Z0-9_-]+\/)?[a-p]{32}$/.test(externalAppId)) throw new Error('COLLECTION_INPUT');

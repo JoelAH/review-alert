@@ -7,7 +7,7 @@ import type { ModelUsage } from './usage';
 import { safeAIError, AIErrorCode, AIError } from './errors';
 import { CLASSIFICATION_PROMPT_VERSION, CLASSIFICATION_SCHEMA_VERSION } from './versions';
 import { saveClassificationRun } from './run-history';
-import { EMBEDDING_PROFILE, PROFILE_ID } from '../ingestion/identity';
+import { EMBEDDING_PROFILE, PROFILE_ID, DOCUMENT_EMBEDDING_PROFILE, DOCUMENT_PROFILE_ID } from '../ingestion/identity';
 
 type AttemptResult = { usage?: ModelUsage };
 const dotted = (time: number, id: string) => new Date(time).toISOString().replace(/[-:.]/g, '') + id;
@@ -16,20 +16,22 @@ const dotted = (time: number, id: string) => new Date(time).toISOString().replac
 // Manual instrumentation deliberately leaves automatic LangChain tracing disabled.
 export async function observeModelOperation<T>(context: AIContext, count: number, config: Pick<ClassificationConfig, 'model'>,
   work: (attempt: <R extends AttemptResult>(batchCount: number, retry: number, call: () => Promise<R>) => Promise<R>) => Promise<T>,
-  operation: 'review.classification' | 'review.embedding' = 'review.classification') {
+  operation: 'review.classification' | 'review.embedding' | 'search.embedding' | 'document.embedding' | 'assistant.answer' = 'review.classification') {
   const id = randomUUID();
   const start = Date.now();
   const order = dotted(start, id);
   const children: RunCreate[] = [];
   let inputTokens = 0, outputTokens = 0, unknownUsageAttempts = 0;
   let errorCode: AIErrorCode | undefined;
-  const isEmbedding = operation === 'review.embedding';
+  const isEmbedding = operation.endsWith('.embedding');
+  const isAssistant = operation === 'assistant.answer';
+  const profile = operation === 'document.embedding' ? DOCUMENT_EMBEDDING_PROFILE : EMBEDDING_PROFILE;
   const inputRate = isEmbedding ? 0.02 : 0.10;
   const outputRate = isEmbedding ? 0 : 0.50;
   const base = { model: config.model, ls_provider: 'openai', ls_model_name: config.model,
-    prompt_version: isEmbedding ? EMBEDDING_PROFILE.pipelineVersion : CLASSIFICATION_PROMPT_VERSION,
-    schema_version: isEmbedding ? 'embedding-response-v1' : CLASSIFICATION_SCHEMA_VERSION,
-    ...(isEmbedding ? { embedding_profile: PROFILE_ID } : {}) };
+    prompt_version: isEmbedding ? profile.pipelineVersion : isAssistant ? 'assistant-answer-v1' : CLASSIFICATION_PROMPT_VERSION,
+    schema_version: isEmbedding ? 'embedding-response-v1' : isAssistant ? 'grounded-answer-v1' : CLASSIFICATION_SCHEMA_VERSION,
+    ...(isEmbedding ? { embedding_profile: operation === 'document.embedding' ? DOCUMENT_PROFILE_ID : PROFILE_ID } : {}) };
   const attempt = async <R extends AttemptResult>(batchCount: number, retry: number, call: () => Promise<R>): Promise<R> => {
     const attemptId = randomUUID();
     const at = Date.now();
@@ -46,7 +48,7 @@ export async function observeModelOperation<T>(context: AIContext, count: number
       if (usage) { inputTokens += usage.inputTokens; outputTokens += usage.outputTokens; }
       else unknownUsageAttempts++;
       children.push({ id: attemptId, trace_id: id, parent_run_id: id, dotted_order: `${order}.${dotted(at, attemptId)}`,
-        name: isEmbedding ? 'embedding.model_attempt' : 'classification.model_attempt', run_type: isEmbedding ? 'embedding' : 'llm', start_time: at, end_time: Date.now(),
+        name: isEmbedding ? 'embedding.model_attempt' : isAssistant ? 'assistant.model_attempt' : 'classification.model_attempt', run_type: isEmbedding ? 'embedding' : 'llm', start_time: at, end_time: Date.now(),
         inputs: {}, outputs: {}, ...(code ? { error: code } : {}),
         extra: { metadata: { ...base, batch_count: batchCount, retry, usage_known: !!usage,
           ...(usage ? { usage_metadata: { input_tokens: usage.inputTokens, output_tokens: usage.outputTokens,
@@ -63,15 +65,17 @@ export async function observeModelOperation<T>(context: AIContext, count: number
   }
   finally {
     const completedAt = Date.now();
-    const metadata = { ...base, execution_id: id, review_count: count, attempts: children.length,
+    const metadata = { ...base, execution_id: id,
+      ...(isAssistant ? { evidence_count: count } : operation === 'search.embedding' ? { query_count: count } : operation === 'document.embedding' ? { chunk_count: count } : { review_count: count }), attempts: children.length,
       latency_ms: completedAt - start, input_tokens: inputTokens, output_tokens: outputTokens,
       unknown_usage_attempts: unknownUsageAttempts,
       estimated_known_cost_usd: (inputTokens * inputRate + outputTokens * outputRate) / 1000000,
       ...(errorCode ? { error_code: errorCode } : {}) };
     // Always retain safe operational evidence in the existing Lambda log stream.
-    console.info(isEmbedding ? 'ai_embedding' : 'ai_classification', metadata);
+    console.info(isEmbedding ? 'ai_embedding' : isAssistant ? 'ai_assistant' : 'ai_classification', metadata);
     await saveClassificationRun({ executionId: id, tenantId: context.tenantId, model: config.model, operation,
-      reviewCount: count, attempts: children.length,
+      reviewCount: ['search.embedding', 'document.embedding', 'assistant.answer'].includes(operation) ? 0 : count,
+      ...(operation === 'document.embedding' ? { chunkCount: count } : {}), attempts: children.length,
       retries: children.filter(child => child.extra?.metadata?.retry > 0).length,
       inputTokens, outputTokens, unknownUsageAttempts,
       estimatedKnownCostUsd: metadata.estimated_known_cost_usd, errorCode,

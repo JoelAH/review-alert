@@ -46,7 +46,7 @@ import { useIsPro } from '@/lib/hooks/useIsPro';
 import { applyAppCap, FREE_APP_LIMIT } from '@/lib/utils/planUtils';
 import UpsellModal from './UpsellModal';
 
-function SaveEmailButton(): JSX.Element {
+function SaveEmailButton(): React.JSX.Element {
     const { pending } = useFormStatus();
 
     return (
@@ -64,7 +64,7 @@ function SaveEmailButton(): JSX.Element {
     );
 }
 
-function SaveAppButton({ disabled = false }: { disabled?: boolean }): JSX.Element {
+function SaveAppButton({ disabled = false }: { disabled?: boolean }): React.JSX.Element {
     const { pending } = useFormStatus();
 
     return (

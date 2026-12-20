@@ -19,6 +19,9 @@ const TAB_ROUTES = [
     { label: 'Quests', path: '/dashboard/quests' },
     { label: 'Progress', path: '/dashboard/progress' },
     { label: 'Command Center', path: '/dashboard/command-center' },
+    { label: 'Search reviews', path: '/dashboard/search' },
+    { label: 'Documents', path: '/dashboard/documents' },
+    { label: 'Ask reviews', path: '/dashboard/assistant' },
 ] as const;
 
 function getTabIndex(pathname: string): number {
@@ -26,13 +29,14 @@ function getTabIndex(pathname: string): number {
     return index === -1 ? 0 : index;
 }
 
-export default function DashboardTabs({ user }: { user: User | null }) {
+export default function DashboardTabs({ user, semanticSearchEnabled = false, documentsEnabled = false, assistantEnabled = false }: { user: User | null; semanticSearchEnabled?: boolean; documentsEnabled?: boolean; assistantEnabled?: boolean }) {
     const pathname = usePathname();
     const router = useRouter();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
-    const currentTab = getTabIndex(pathname);
+    const index = getTabIndex(pathname);
+    const currentTab = (index === 4 && !semanticSearchEnabled) || (index === 5 && !documentsEnabled) || (index === 6 && !assistantEnabled) ? 0 : index;
 
     const [questCounts, setQuestCounts] = useState({
         open: 0,
@@ -74,7 +78,7 @@ export default function DashboardTabs({ user }: { user: User | null }) {
                 value={currentTab}
                 onChange={handleChange}
                 aria-label="dashboard tabs"
-                variant={isMobile ? 'fullWidth' : 'standard'}
+                variant={isMobile ? (semanticSearchEnabled || documentsEnabled || assistantEnabled ? 'scrollable' : 'fullWidth') : 'standard'}
                 sx={{
                     '& .MuiTab-root': {
                         textTransform: 'none',
@@ -84,8 +88,9 @@ export default function DashboardTabs({ user }: { user: User | null }) {
                     },
                 }}
             >
-                <Tab label="Feed" id="dashboard-tab-0" aria-controls="dashboard-tabpanel-0" />
+                <Tab value={0} label="Feed" id="dashboard-tab-0" aria-controls="dashboard-tabpanel-0" />
                 <Tab
+                    value={1}
                     label={
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <span>Quests</span>
@@ -111,8 +116,11 @@ export default function DashboardTabs({ user }: { user: User | null }) {
                     id="dashboard-tab-1"
                     aria-controls="dashboard-tabpanel-1"
                 />
-                <Tab label="Progress" id="dashboard-tab-2" aria-controls="dashboard-tabpanel-2" />
-                <Tab label="Command Center" id="dashboard-tab-3" aria-controls="dashboard-tabpanel-3" />
+                <Tab value={2} label="Progress" id="dashboard-tab-2" aria-controls="dashboard-tabpanel-2" />
+                <Tab value={3} label="Command Center" id="dashboard-tab-3" aria-controls="dashboard-tabpanel-3" />
+                {semanticSearchEnabled && <Tab value={4} label="Search reviews" id="dashboard-tab-4" aria-controls="dashboard-tabpanel-4" />}
+                {documentsEnabled && <Tab value={5} label="Documents" id="dashboard-tab-5" aria-controls="dashboard-tabpanel-5" />}
+                {assistantEnabled && <Tab value={6} label="Ask reviews" id="dashboard-tab-6" aria-controls="dashboard-tabpanel-6" />}
             </Tabs>
         </Box>
     );

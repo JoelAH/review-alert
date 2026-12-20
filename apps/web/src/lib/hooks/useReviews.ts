@@ -95,10 +95,10 @@ export function useReviews(initialFilters: ReviewFilters = {}): UseReviewsReturn
   const [filters, setFiltersState] = useState<ReviewFilters>(initialFilters);
   
   // Refs for managing debounced calls and preventing race conditions
-  const debounceTimeoutRef = useRef<NodeJS.Timeout>();
-  const abortControllerRef = useRef<AbortController>();
+  const debounceTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const abortControllerRef = useRef<AbortController | undefined>(undefined);
   const isInitialLoadRef = useRef(true);
-  const retryMechanismRef = useRef<ApiRetryMechanism>();
+  const retryMechanismRef = useRef<ApiRetryMechanism | undefined>(undefined);
 
   // Initialize retry mechanism
   useEffect(() => {

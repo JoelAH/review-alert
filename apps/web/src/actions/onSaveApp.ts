@@ -159,7 +159,7 @@ export async function onSaveApp(_prevState: any, formData: FormData): Promise<an
                 }),
                 headers: {
                     "Content-Type": "application/json",
-                    "Authorization": `Bearer ${cookies().get(CONSTANTS.sessionCookieName)?.value || ''}`,
+                    "Authorization": `Bearer ${(await cookies()).get(CONSTANTS.sessionCookieName)?.value || ''}`,
                     "x-api-key": process.env.BACKEND_API_KEY || ''
                 },
                 cache: 'no-store'

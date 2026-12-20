@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-01",
+  "feature": "08 initial assistant / 09 read-draft tools",
+  "apiTests": 610,
+  "apiSuites": 60,
+  "focusedWebTests": 35,
+  "focusedWebSuites": 7,
+  "apiTypecheck": "passed",
+  "productionWebSourceTypecheck": "passed",
+  "contractEvaluation": {
+    "cases": 20,
+    "passed": 20,
+    "providerCalls": 0,
+    "semanticGroundingMeasured": false
+  },
+  "package": {
+    "functions": 6,
+    "allNode22": true,
+    "deployed": false,
+    "apiRoleInvokeScope": "AssistantWorkerLambdaFunction only"
+  },
+  "realStatisticsSmoke": "FEATURE_08_STATISTICS_SMOKE.json",
+  "paidModelCalls": 0,
+  "productionWrites": 0,
+  "savedEnvironmentChanged": false,
+  "flagDefault": "off",
+  "remaining": [
+    "Bounded paid document vector demonstration",
+    "Durable conversation",
+    "LangGraph checkpoints and approvals",
+    "Authoritative idempotent quest writes with XP preservation",
+    "Scheduled intelligence automation",
+    "Expanded live quality/security/operations evaluation"
+  ]
+}
