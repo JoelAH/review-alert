@@ -75,9 +75,8 @@ ReviewSchema.index({ user: 1, date: -1 });
 ReviewSchema.index({ appId: 1, date: -1 });
 ReviewSchema.index({ sentiment: 1, priority: 1 });
 
-ReviewSchema.pre("save", function(next) {
+ReviewSchema.pre("save", function() {
   this.updatedAt = new Date();
-  next();
 });
 
 export type Review = {

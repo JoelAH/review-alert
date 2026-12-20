@@ -12,7 +12,7 @@ export async function POST() {
     initAdminApp();
     dbConnect();
     
-    const authorization = headers().get("Authorization");
+    const authorization = (await headers()).get("Authorization");
     if (authorization?.startsWith("Bearer ")) {
         const idToken = authorization.split("Bearer ")[1];
         const decodedToken = await auth().verifyIdToken(idToken);
@@ -30,7 +30,7 @@ export async function POST() {
                 secure: true,
             };
             //Add the cookie to the browser
-            cookies().set(options);
+            (await cookies()).set(options);
 
             const user = await getUser(decodedToken.uid);
             if (!user) {

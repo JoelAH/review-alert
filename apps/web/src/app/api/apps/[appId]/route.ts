@@ -13,7 +13,7 @@ async function authenticateUser() {
     initAdminApp();
 
     // Verify authentication via session cookie
-    const sessionCookie = cookies().get(CONSTANTS.sessionCookieName)?.value;
+    const sessionCookie = (await cookies()).get(CONSTANTS.sessionCookieName)?.value;
     if (!sessionCookie) {
         throw new Error("Unauthorized - No session cookie");
     }
@@ -41,11 +41,11 @@ async function authenticateUser() {
 
 export async function GET(
     request: NextRequest,
-    { params }: { params: { appId: string } }
+    { params }: { params: Promise<{ appId: string }> }
 ) {
     try {
         const user = await authenticateUser();
-        const { appId } = params;
+        const { appId } = await params;
 
         // Validate appId
         if (!appId || typeof appId !== 'string') {

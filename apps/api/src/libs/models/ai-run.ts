@@ -4,12 +4,13 @@ import type { AIErrorCode } from '../ai/errors';
 export interface AIRun {
   _id: string; // Same execution ID used in logs and LangSmith.
   tenantId: mongoose.Types.ObjectId;
-  operation: 'review.classification' | 'review.embedding' | 'search.embedding';
+  operation: 'review.classification' | 'review.embedding' | 'search.embedding' | 'document.embedding' | 'assistant.answer';
   status: 'completed' | 'failed' | 'deferred';
   model?: string;
   promptVersion: string;
   schemaVersion: string;
   reviewCount: number;
+  chunkCount?: number;
   attempts: number;
   retries: number;
   inputTokens: number;
@@ -27,12 +28,13 @@ const count = { type: Number, required: true, min: 0 };
 const schema = new mongoose.Schema<AIRun>({
   _id: { type: String, required: true },
   tenantId: { type: mongoose.Schema.Types.ObjectId, required: true },
-  operation: { type: String, enum: ['review.classification', 'review.embedding', 'search.embedding'], required: true },
+  operation: { type: String, enum: ['review.classification', 'review.embedding', 'search.embedding', 'document.embedding', 'assistant.answer'], required: true },
   status: { type: String, enum: ['completed', 'failed', 'deferred'], required: true },
   model: { type: String, maxlength: 80 },
   promptVersion: { type: String, required: true },
   schemaVersion: { type: String, required: true },
   reviewCount: count,
+  chunkCount: { type: Number, min: 0 },
   attempts: count,
   retries: count,
   inputTokens: count,

@@ -2,6 +2,7 @@ import { observeClassification, observeModelOperation } from '../observability';
 import { classificationConfig } from '../config';
 import { AIError } from '../errors';
 import { AIRunModel } from '../../models/ai-run';
+import { DOCUMENT_EMBEDDING_PROFILE, DOCUMENT_PROFILE_ID } from '../../ingestion/identity';
 
 const context = { tenantId: '507f1f77bcf86cd799439011', actorUid: 'firebase-owner', appIds: ['507f1f77bcf86cd799439012'] };
 const requestBody = (body: string | Uint8Array) => JSON.parse(typeof body === 'string' ? body : new TextDecoder().decode(body));
@@ -18,6 +19,23 @@ beforeEach(() => {
   jest.spyOn(AIRunModel, 'updateOne').mockResolvedValue({} as any);
 });
 afterEach(() => { process.env = original; });
+
+it('traces document chunks with the document profile and stores no document content or vectors', async () => {
+  (global.fetch as jest.Mock).mockResolvedValue(new Response('{}', { status: 200 }));
+  await observeModelOperation(context, 2, { model: 'text-embedding-3-small' }, attempt => attempt(1, 0, async () => ({
+    privateDocumentText: 'secret uploaded release notes', vectors: [[0.123456789]], usage: { inputTokens: 20, outputTokens: 0 },
+  })), 'document.embedding');
+  const body = requestBody((global.fetch as jest.Mock).mock.calls[0][1].body);
+  expect(body.post[0]).toMatchObject({ name: 'document.embedding', extra: { metadata: {
+    chunk_count: 2, embedding_profile: DOCUMENT_PROFILE_ID, prompt_version: DOCUMENT_EMBEDDING_PROFILE.pipelineVersion,
+  } } });
+  const record = (AIRunModel.updateOne as jest.Mock).mock.calls[0][1].$setOnInsert;
+  expect(record).toMatchObject({ operation: 'document.embedding', reviewCount: 0, chunkCount: 2, inputTokens: 20,
+    promptVersion: DOCUMENT_EMBEDDING_PROFILE.pipelineVersion });
+  expect(new AIRunModel({ _id: 'execution-id', ...record }).validateSync()).toBeUndefined();
+  expect(JSON.stringify({ body, record })).not.toContain('secret uploaded');
+  expect(JSON.stringify(body)).not.toContain('0.123456789');
+});
 
 it('traces search embeddings with the embedding rate and query counts, without query content', async () => {
   (global.fetch as jest.Mock).mockResolvedValue(new Response('{}', { status: 200 }));

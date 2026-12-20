@@ -96,62 +96,13 @@ describe('ReviewCard Visual Indicators', () => {
   });
 
   describe('Sentiment Indicators', () => {
-    test('displays positive sentiment with green border', () => {
-      const review = { 
-        ...baseReview, 
-        sentiment: ReviewSentiment.POSITIVE 
-      };
-      
-      renderWithTheme(
-        <ReviewCard review={review} appName="Test App" platform="GooglePlay" />
-      );
-
-      const card = screen.getByRole('button', { name: 'Positive feedback' });
-      expect(card).toBeInTheDocument();
-      
-      // Check that the card has the positive sentiment styling
-      const cardElement = card.closest('.MuiCard-root');
-      expect(cardElement).toHaveStyle({
-        borderLeft: `4px solid ${theme.palette.success.main}`,
-      });
-    });
-
-    test('displays negative sentiment with red border', () => {
-      const review = { 
-        ...baseReview, 
-        sentiment: ReviewSentiment.NEGATIVE 
-      };
-      
-      renderWithTheme(
-        <ReviewCard review={review} appName="Test App" platform="GooglePlay" />
-      );
-
-      const card = screen.getByRole('button', { name: 'Negative feedback' });
-      expect(card).toBeInTheDocument();
-      
-      const cardElement = card.closest('.MuiCard-root');
-      expect(cardElement).toHaveStyle({
-        borderLeft: `4px solid ${theme.palette.error.main}`,
-      });
-    });
-
-    test('displays neutral sentiment with default border', () => {
-      const review = { 
-        ...baseReview, 
-        sentiment: undefined // No sentiment
-      };
-      
-      renderWithTheme(
-        <ReviewCard review={review} appName="Test App" platform="GooglePlay" />
-      );
-
-      const card = screen.getByRole('button', { name: 'Neutral feedback' });
-      expect(card).toBeInTheDocument();
-      
-      const cardElement = card.closest('.MuiCard-root');
-      expect(cardElement).toHaveStyle({
-        borderLeft: `4px solid ${theme.palette.grey[300]}`,
-      });
+    test.each([
+      [ReviewSentiment.POSITIVE, 'Positive'],
+      [ReviewSentiment.NEGATIVE, 'Negative'],
+      [ReviewSentiment.NEUTRAL, 'Neutral'],
+    ])('labels %s sentiment explicitly', (sentiment, label) => {
+      renderWithTheme(<ReviewCard review={{ ...baseReview, sentiment }} appName="Test App" platform="GooglePlay" />);
+      expect(screen.getByText(label)).toBeInTheDocument();
     });
   });
 
@@ -342,7 +293,7 @@ describe('ReviewCard Visual Indicators', () => {
       expect(screen.getByTestId('CircleIcon')).toBeInTheDocument(); // Priority
       
       // Should have negative sentiment border
-      const card = screen.getByRole('button', { name: 'Negative feedback' });
+      const card = screen.getByText('Negative');
       expect(card).toBeInTheDocument();
     });
 
@@ -369,33 +320,11 @@ describe('ReviewCard Visual Indicators', () => {
     });
   });
 
-  describe('Hover Effects', () => {
-    test('card has hover effects on desktop', () => {
-      const review = { ...baseReview };
-      renderWithTheme(
-        <ReviewCard review={review} appName="Test App" platform="GooglePlay" />
-      );
-
-      const card = screen.getByRole('button');
-      expect(card).toBeInTheDocument();
-      
-      // Hover effects are CSS-based, so we just verify the card is interactive
-      expect(card).toHaveStyle({ cursor: 'pointer' });
-    });
-
-    test('hover effects are minimal on mobile', () => {
-      mockUseMediaQuery.mockReturnValue(true); // Mobile viewport
-      
-      const review = { ...baseReview };
-      renderWithTheme(
-        <ReviewCard review={review} appName="Test App" platform="GooglePlay" />
-      );
-
-      const card = screen.getByRole('button');
-      expect(card).toBeInTheDocument();
-      
-      // On mobile, hover effects should be disabled or minimal
-      // This is primarily handled by CSS media queries
+  describe('Card actions', () => {
+    test('keeps actions individually labelled rather than making the whole review a button', () => {
+      renderWithTheme(<ReviewCard review={baseReview} appName="Test App" platform="GooglePlay" />);
+      expect(screen.getByRole('button', { name: 'Delete review' })).toBeInTheDocument();
+      expect(screen.getByText(baseReview.comment)).toBeInTheDocument();
     });
   });
 

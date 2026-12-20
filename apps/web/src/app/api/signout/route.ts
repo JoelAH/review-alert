@@ -8,7 +8,7 @@ import { NextResponse } from "next/server";
 export async function POST() {
     initAdminApp();
     
-    const session = cookies().get(CONSTANTS.sessionCookieName)?.value || undefined;
+    const session = (await cookies()).get(CONSTANTS.sessionCookieName)?.value || undefined;
     if (!session) {
         return NextResponse.json({ success: false }, { status: 401 });
     }
@@ -18,7 +18,7 @@ export async function POST() {
     }
 
     await auth().revokeRefreshTokens(decodedClaims.sub);
-    cookies().delete(CONSTANTS.sessionCookieName);
+    (await cookies()).delete(CONSTANTS.sessionCookieName);
     revalidatePath('/');
     return NextResponse.json({ success: true }, { status: 200 });
 }

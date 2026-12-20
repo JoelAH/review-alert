@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
     initAdminApp();
 
     // Verify authentication via session cookie
-    const sessionCookie = cookies().get(CONSTANTS.sessionCookieName)?.value;
+    const sessionCookie = (await cookies()).get(CONSTANTS.sessionCookieName)?.value;
     if (!sessionCookie) {
       throw new ApiError("Unauthorized", 401);
     }
@@ -419,7 +419,7 @@ export async function PUT(request: NextRequest) {
     initAdminApp();
 
     // Verify authentication via session cookie
-    const sessionCookie = cookies().get(CONSTANTS.sessionCookieName)?.value;
+    const sessionCookie = (await cookies()).get(CONSTANTS.sessionCookieName)?.value;
     if (!sessionCookie) {
       throw new ApiError("Unauthorized", 401);
     }

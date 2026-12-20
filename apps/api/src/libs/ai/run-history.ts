@@ -1,15 +1,16 @@
 import { AIRunModel } from '../models/ai-run';
 import { analysisFailureStatus, AIErrorCode } from './errors';
 import { CLASSIFICATION_PROMPT_VERSION, CLASSIFICATION_SCHEMA_VERSION } from './versions';
-import { EMBEDDING_PROFILE } from '../ingestion/identity';
+import { EMBEDDING_PROFILE, DOCUMENT_EMBEDDING_PROFILE } from '../ingestion/identity';
 
 export const AI_RUN_RETENTION_DAYS = 30;
 type RunSummary = {
   executionId: string;
   tenantId: string;
   model?: string;
-  operation?: 'review.classification' | 'review.embedding' | 'search.embedding';
+  operation?: 'review.classification' | 'review.embedding' | 'search.embedding' | 'document.embedding' | 'assistant.answer';
   reviewCount: number;
+  chunkCount?: number;
   attempts: number;
   retries: number;
   inputTokens: number;
@@ -30,14 +31,16 @@ export async function saveClassificationRun(run: RunSummary): Promise<boolean> {
     return false;
   }
   try {
+    const profile = run.operation === 'document.embedding' ? DOCUMENT_EMBEDDING_PROFILE : EMBEDDING_PROFILE;
     await AIRunModel.updateOne({ _id: run.executionId, tenantId: run.tenantId }, { $setOnInsert: {
       tenantId: run.tenantId,
       operation: run.operation || 'review.classification',
       status: run.errorCode ? analysisFailureStatus(run.errorCode) : 'completed',
       ...(run.model ? { model: run.model } : {}),
-      promptVersion: run.operation?.endsWith('.embedding') ? EMBEDDING_PROFILE.pipelineVersion : CLASSIFICATION_PROMPT_VERSION,
-      schemaVersion: run.operation?.endsWith('.embedding') ? 'embedding-response-v1' : CLASSIFICATION_SCHEMA_VERSION,
+      promptVersion: run.operation?.endsWith('.embedding') ? profile.pipelineVersion : run.operation === 'assistant.answer' ? 'assistant-answer-v1' : CLASSIFICATION_PROMPT_VERSION,
+      schemaVersion: run.operation?.endsWith('.embedding') ? 'embedding-response-v1' : run.operation === 'assistant.answer' ? 'grounded-answer-v1' : CLASSIFICATION_SCHEMA_VERSION,
       reviewCount: run.reviewCount,
+      ...(run.operation === 'document.embedding' ? { chunkCount: run.chunkCount || 0 } : {}),
       attempts: run.attempts,
       retries: run.retries,
       inputTokens: run.inputTokens,

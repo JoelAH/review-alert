@@ -8,6 +8,7 @@ export interface ReviewCardProps {
   onQuestCreated?: (questId: string) => void;
   onDelete?: (reviewId: string) => void;
   highlighted?: boolean;
+  actionsDisabled?: boolean;
 }
 
 export interface QuestCardProps {

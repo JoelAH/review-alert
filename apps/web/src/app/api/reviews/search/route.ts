@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     // Paid cookie-authenticated operations require an exact same-origin browser
     // request. Never trust a client-supplied Authorization or gateway key.
     if (request.headers.get('origin') !== request.nextUrl.origin) return reply(403, { message: 'Invalid request origin' });
-    const session = cookies().get(CONSTANTS.sessionCookieName)?.value;
+    const session = (await cookies()).get(CONSTANTS.sessionCookieName)?.value;
     if (!session) return reply(401, { message: searchErrorMessage(401) });
     initAdminApp();
     let uid: string;

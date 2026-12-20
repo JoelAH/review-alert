@@ -3,6 +3,7 @@
 import React, { useCallback, useRef, useEffect } from 'react';
 import {
   Box,
+  Button,
   FormControl,
   InputLabel,
   Select,
@@ -18,7 +19,11 @@ import { ReviewFiltersProps } from './types';
 const SEARCH_DEBOUNCE_DELAY = 500; // ms
 
 const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps, onFiltersChange }) => {
-  const searchTimeoutRef = useRef<NodeJS.Timeout>();
+  const [searchInput, setSearchInput] = React.useState(filters.search || '');
+  useEffect(() => { setSearchInput(filters.search || ''); }, [filters.search]);
+  const [expanded, setExpanded] = React.useState(false);
+  const controlsId = React.useId();
+  const searchTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
 
   const handleAppChange = useCallback((event: SelectChangeEvent<string>) => {
     const value = event.target.value;
@@ -62,6 +67,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
 
   const handleSearchChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     const searchValue = event.target.value;
+    setSearchInput(searchValue);
 
     // Clear existing timeout
     if (searchTimeoutRef.current) {
@@ -78,6 +84,8 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
   }, [filters, onFiltersChange]);
 
   const clearAllFilters = useCallback(() => {
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+    setSearchInput('');
     onFiltersChange({});
   }, [onFiltersChange]);
 
@@ -126,11 +134,12 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
   };
 
   return (
-    <Box sx={{ mb: 3, p: 2, bgcolor: 'background.paper', borderRadius: 1, boxShadow: 1 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="h6" component="h2">
+    <Box sx={{ mb: 0, p: 2.5, bgcolor: 'background.paper', borderRadius: '14px', border: '1px solid', borderColor: 'divider' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: { xs: expanded ? 2 : 0, lg: 2 } }}>
+        <Typography variant="h3" component="h2">
           Filter Reviews
         </Typography>
+        <Button size="small" aria-expanded={expanded} aria-controls={controlsId} onClick={() => setExpanded(value => !value)} sx={{ display: { lg: 'none' } }}>{expanded ? 'Hide filters' : 'Show filters'}</Button>
         {getActiveFiltersCount() > 0 && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Chip
@@ -150,7 +159,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
         )}
       </Box>
 
-      <Grid container spacing={2}>
+      <Grid id={controlsId} container spacing={2} sx={{ display: { xs: expanded ? 'flex' : 'none', lg: 'flex' } }}>
         {/* Search Field */}
         <Grid item xs={12} md={6} lg={12}>
           <TextField
@@ -158,7 +167,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
             label="Search reviews"
             variant="outlined"
             size="small"
-            value={filters.search || ''}
+            value={searchInput}
             onChange={handleSearchChange}
             placeholder="Search by content..."
           />
@@ -171,13 +180,14 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
               App
             </Typography>
             <select
+              aria-label="App"
               value={filters.appId || 'all'}
               onChange={(e) => handleAppChange({ target: { value: e.target.value } } as SelectChangeEvent<string>)}
               style={{
                 width: '100%',
                 padding: '8.5px 14px',
                 border: '1px solid rgba(0, 0, 0, 0.23)',
-                borderRadius: '4px',
+                borderRadius: '8px',
                 fontSize: '14px',
                 fontFamily: 'inherit',
                 backgroundColor: 'white',
@@ -185,7 +195,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
                 outline: 'none',
               }}
               onFocus={(e) => {
-                e.target.style.borderColor = '#1976d2';
+                e.target.style.borderColor = '#176957';
                 e.target.style.borderWidth = '2px';
               }}
               onBlur={(e) => {
@@ -210,13 +220,14 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
               Platform
             </Typography>
             <select
+              aria-label="Platform"
               value={filters.platform || 'all'}
               onChange={(e) => handlePlatformChange({ target: { value: e.target.value } } as SelectChangeEvent<string>)}
               style={{
                 width: '100%',
                 padding: '8.5px 14px',
                 border: '1px solid rgba(0, 0, 0, 0.23)',
-                borderRadius: '4px',
+                borderRadius: '8px',
                 fontSize: '14px',
                 fontFamily: 'inherit',
                 backgroundColor: 'white',
@@ -224,7 +235,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
                 outline: 'none',
               }}
               onFocus={(e) => {
-                e.target.style.borderColor = '#1976d2';
+                e.target.style.borderColor = '#176957';
                 e.target.style.borderWidth = '2px';
               }}
               onBlur={(e) => {
@@ -247,13 +258,14 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
               Rating
             </Typography>
             <select
+              aria-label="Rating"
               value={filters.rating?.toString() || 'all'}
               onChange={(e) => handleRatingChange({ target: { value: e.target.value } } as SelectChangeEvent<string>)}
               style={{
                 width: '100%',
                 padding: '8.5px 14px',
                 border: '1px solid rgba(0, 0, 0, 0.23)',
-                borderRadius: '4px',
+                borderRadius: '8px',
                 fontSize: '14px',
                 fontFamily: 'inherit',
                 backgroundColor: 'white',
@@ -261,7 +273,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
                 outline: 'none',
               }}
               onFocus={(e) => {
-                e.target.style.borderColor = '#1976d2';
+                e.target.style.borderColor = '#176957';
                 e.target.style.borderWidth = '2px';
               }}
               onBlur={(e) => {
@@ -286,13 +298,14 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
               Sentiment
             </Typography>
             <select
+              aria-label="Sentiment"
               value={filters.sentiment || 'all'}
               onChange={(e) => handleSentimentChange({ target: { value: e.target.value } } as SelectChangeEvent<string>)}
               style={{
                 width: '100%',
                 padding: '8.5px 14px',
                 border: '1px solid rgba(0, 0, 0, 0.23)',
-                borderRadius: '4px',
+                borderRadius: '8px',
                 fontSize: '14px',
                 fontFamily: 'inherit',
                 backgroundColor: 'white',
@@ -300,7 +313,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
                 outline: 'none',
               }}
               onFocus={(e) => {
-                e.target.style.borderColor = '#1976d2';
+                e.target.style.borderColor = '#176957';
                 e.target.style.borderWidth = '2px';
               }}
               onBlur={(e) => {
@@ -323,13 +336,14 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
               Quest Type
             </Typography>
             <select
+              aria-label="Quest Type"
               value={filters.quest || 'all'}
               onChange={(e) => handleQuestChange({ target: { value: e.target.value } } as SelectChangeEvent<string>)}
               style={{
                 width: '100%',
                 padding: '8.5px 14px',
                 border: '1px solid rgba(0, 0, 0, 0.23)',
-                borderRadius: '4px',
+                borderRadius: '8px',
                 fontSize: '14px',
                 fontFamily: 'inherit',
                 backgroundColor: 'white',
@@ -337,7 +351,7 @@ const ReviewFilters: React.FC<ReviewFiltersProps> = React.memo(({ filters, apps,
                 outline: 'none',
               }}
               onFocus={(e) => {
-                e.target.style.borderColor = '#1976d2';
+                e.target.style.borderColor = '#176957';
                 e.target.style.borderWidth = '2px';
               }}
               onBlur={(e) => {

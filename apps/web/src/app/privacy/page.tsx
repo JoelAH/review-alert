@@ -3,7 +3,7 @@ import React from "react";
 
 export const metadata: Metadata = { title: 'Privacy Policy', description: 'How ReviewQuest collects, uses, and protects your information.', alternates: { canonical: '/privacy' } };
 
-export default function PrivacyPolicy(): JSX.Element {
+export default function PrivacyPolicy(): React.JSX.Element {
   const lastUpdated = "November 3, 2025";
   const siteUrl = "https://review-alert.vercel.app"; // Replace with your new domain when ready
   const supportEmail = "admin@wimeki.com";

@@ -1,0 +1,102 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Reviewable private product-document storage. Deploy separately only after approval.
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+    AllowedPattern: '^[a-z0-9-]{1,12}$'
+  AllowedOrigin:
+    Type: String
+    Default: https://www.appreviewquest.com
+    AllowedPattern: '^https://[A-Za-z0-9.-]+(:[0-9]+)?$'
+  EnableLocalhostUploads:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['false', 'true']
+    Description: Opt-in localhost:8000 uploads on the dedicated dev bucket only.
+Conditions:
+  LocalhostUploadsEnabled: !And
+    - !Equals [!Ref Stage, dev]
+    - !Equals [!Ref EnableLocalhostUploads, 'true']
+Resources:
+  DocumentBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub appreviewquest-docs-${AWS::AccountId}-${AWS::Region}-${Stage}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: !If
+              - LocalhostUploadsEnabled
+              - [!Ref AllowedOrigin, 'http://localhost:8000']
+              - [!Ref AllowedOrigin]
+            AllowedMethods: [PUT]
+            AllowedHeaders: [content-type, content-length, if-none-match, x-amz-checksum-sha256, x-amz-server-side-encryption, x-amz-expected-bucket-owner]
+            ExposedHeaders: [ETag]
+            MaxAge: 300
+      LifecycleConfiguration:
+        Rules:
+          - Id: AbandonedUploadBackstop
+            Status: Enabled
+            Prefix: uploads/
+            ExpirationInDays: 1
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+  DocumentBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DocumentBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: RequireTLS
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt DocumentBucket.Arn, !Sub '${DocumentBucket.Arn}/*']
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+          - Sid: RequireCreateOnlyWrites
+            Effect: Deny
+            Principal: '*'
+            Action: s3:PutObject
+            Resource: [!Sub '${DocumentBucket.Arn}/uploads/*', !Sub '${DocumentBucket.Arn}/documents/*']
+            Condition:
+              StringNotEquals:
+                s3:if-none-match: '*'
+  DocumentRuntimePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Only document bucket inspection and document prefix object operations; no public permissions.
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: [s3:GetBucketPublicAccessBlock, s3:GetBucketOwnershipControls, s3:GetEncryptionConfiguration, s3:GetBucketVersioning, s3:GetLifecycleConfiguration]
+            Resource: !GetAtt DocumentBucket.Arn
+          - Effect: Allow
+            Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+            Resource: [!Sub '${DocumentBucket.Arn}/uploads/*', !Sub '${DocumentBucket.Arn}/documents/*']
+Outputs:
+  BucketName:
+    Value: !Ref DocumentBucket
+  BucketRegion:
+    Value: !Ref AWS::Region
+  BucketOwner:
+    Value: !Ref AWS::AccountId
+  RuntimePolicyArn:
+    Value: !Ref DocumentRuntimePolicy

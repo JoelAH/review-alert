@@ -72,6 +72,26 @@ Classification also saves compact tenant-owned summaries in MongoDB's `ai_runs`,
 
 [Feature 06F](docs/FEATURE_06F_LIVE_RETRIEVAL.md) adds `eval:retrieval:live` for the explicitly enabled `appalert_test` database. The first real Atlas run exposed weak nearest matches for an unrelated query. The [score-filter refinement](docs/FEATURE_06F_SCORE_FILTER.md) adds a configurable pilot floor and a cached-only rerun that now passes the synthetic fixture checks without more AI calls. Independent quality validation and rollout approval remain pending. This CLI never falls back to the application's DB_URI.
 
+[Feature 07A](docs/FEATURE_07A_DOCUMENT_FOUNDATION.md) starts documents with file policy, preliminary byte checks, app-owned metadata drafts, and bounded tenant quota reservations/cancellation. It is an internal foundation, not a working upload endpoint. Actual private storage, completion/cleanup, extraction, and document embeddings are later slices. No provider calls or cloud changes were made.
+
+[Feature 07B](docs/FEATURE_07B_PRIVATE_S3_UPLOADS.md) adds private S3 upload/completion/cancellation API code, integrity checks, protected copies, and cleanup. The approved dev bucket/policy are now created; 13 live S3 smoke checks passed with all synthetic test objects removed. The app API is not deployed and upload/cleanup flags remain off. No AI calls were made. `npm run documents:storage-smoke` is an explicitly enabled dev-only protocol check, not a production test.
+
+[Feature 07C](docs/FEATURE_07C_DOCUMENT_EXTRACTION.md) adds bounded PDF/text/Markdown extraction and LangChain text splitting in a separate backend worker, preserving page/heading references. The existing scheduler can process two files per run behind a default-off flag. Chunk storage, retry/cancellation fences and derived-text cleanup are implemented locally; document embeddings and RAG come next. No AI calls or application deployment.
+
+[Feature 07D1](docs/FEATURE_07D1_DOCUMENT_EMBEDDINGS.md) prepares document vectors using the existing embedding adapter, scoped caching, shared token/storage budgets and safe tracing. A separate default-off switch limits scheduled work to one small batch per invocation. Tests use mocked AI calls; document vector search and explicit recovery/reindex controls come next.
+
+[Feature 07D2](docs/FEATURE_07D2_DOCUMENT_SEARCH.md) adds document vector retrieval with live ownership/revision/hash checks, citations and a separate default-off search route in the existing Lambda. Review/document questions share query cost controls. The index definition and read-only setup check are prepared; no live index creation, AI call or deployment was performed.
+
+[Feature 07D3](docs/FEATURE_07D3_DOCUMENT_RECOVERY.md) adds owner-requested retry/reindex controls, cache-only recovery by default, explicit paid-call permission, atomic audit history and processing-generation checks. Same-source published evidence remains readable during reindexing. Recovery stays disabled; no AI calls or deployment were made.
+
+[Feature 07D4](docs/FEATURE_07D4_DOCUMENT_UI.md) adds the owner-gated Documents tab for direct private S3 upload, status/refresh, safe recovery/removal and cited document search. Next.js forwards metadata through a validated authenticated proxy; heavy work remains in Lambda. The UI flag defaults off; staging deployment/index/CORS and a tiny budgeted live demo remain pending.
+
+[Feature 07D5 preparation](docs/FEATURE_07D5_STAGING_PREPARATION.md) adds an offline 102-byte demo plan and a read-only staging checker (`npm run documents:staging -- --plan`). The test database connects and private bucket safeguards pass; the document index and localhost CORS allowance are missing, and storage allocation remains unconfirmed. No live demo, AI call or external write was performed.
+
+[Feature 07D6 setup](docs/FEATURE_07D6_STAGING_SETUP.md) adds an optional default-off dev-only localhost CORS setting and guarded fixed-namespace index setup command. Template validation and tests passed before external-change approval; the approved follow-up is recorded below.
+
+07D6 approved follow-up: the owner confirmed M0 and approved proceeding. After capacity inspection, the test document index is READY and the existing private dev bucket allows localhost uploads. All five metadata readiness checks pass; [applied-state evidence](docs/benchmarks/FEATURE_07D6_APPLIED.json). No AI calls, app deployment or tier upgrade; isolated runtime/session setup and durable demo budgeting still precede the live demo.
+
 ## Independent deployments
 
 Moving to one Git repository does not combine the runtimes:
@@ -86,3 +106,19 @@ No provider settings, production environment variables, infrastructure, or data 
 ## Working through the roadmap
 
 See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Work proceeds **one feature at a time**, with an explanation, implementation, verification, and owner review before the next feature. Hosting/services should remain free or near-free; model and embedding calls have a separately planned budget.
+
+[Feature 07D7 demo budget](docs/FEATURE_07D7_DEMO_BUDGET.md) adds a tested, restart-safe MongoDB admission guard for the future two-attempt / 256-token staging demo. It is not yet wired to live document processing. No paid calls or live database writes were made.
+
+[Feature 07D8 local service wiring](docs/FEATURE_07D8_DEMO_RUNTIME.md) connects the demo guard to the real embedding/search services through an internal adapter restricted to the approved test scope. Existing monthly quotas and default API behavior remain in place. The authenticated launcher/browser demo is still pending; no live AI calls were made.
+
+[Feature 07D9 authenticated setup](docs/FEATURE_07D9_AUTHENTICATED_SETUP.md) adds `npm run documents:demo-setup -- --plan` and guarded, insert-only synthetic user/app preparation using a privately supplied verified session. No live fixture was created; the command has no paid AI execution mode.
+
+[Feature 07D10 browser upload demo](docs/FEATURE_07D10_BROWSER_UPLOAD_DEMO.md) adds a default-off local page, dedicated Firebase session bridge and AI-free loopback backend for one fixed S3 upload and explicitly scoped extraction. It was tested with mocks; no servers, uploads or paid calls were run.
+
+[Feature 07D11 scoped cleanup](docs/FEATURE_07D11_SCOPED_DEMO_CLEANUP.md) adds confirmed exact-scope removal for the local sample and synthetic identity, with upload-expiry grace and retained spending records. No live deletion occurred. Local demo launch awaits selection of the authorized login account.
+
+07D12 live follow-up: authenticated synthetic setup, real sample upload and extraction are now verified by the owner’s browser flow plus independent Atlas checksum/chunk/heading checks. No AI calls were used; the sample is retained for the capped embedding/search demo. [Evidence](docs/benchmarks/FEATURE_07D12_LOCAL_LAUNCH.json).
+
+## AI assistant implementation update
+
+The initial Ask Your Reviews assistant and eight secure read/draft LangChain tools are implemented behind default-off `AI_ASSISTANT_ENABLED`. Heavy work runs in a dedicated async Lambda; Next.js submits/polls and renders cited evidence and exact database statistics. No deployment or paid inference was performed. See [implementation notes, learning examples and remaining work](docs/AI_ENGINEERING_IMPLEMENTATION_NOTES.md). Offline checks: `npm run eval:assistant`.

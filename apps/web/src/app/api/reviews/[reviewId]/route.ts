@@ -16,7 +16,7 @@ async function authenticateUser() {
     initAdminApp();
 
     // Verify authentication via session cookie
-    const sessionCookie = cookies().get(CONSTANTS.sessionCookieName)?.value;
+    const sessionCookie = (await cookies()).get(CONSTANTS.sessionCookieName)?.value;
     if (!sessionCookie) {
         throw new Error("Unauthorized - No session cookie");
     }
@@ -44,11 +44,11 @@ async function authenticateUser() {
 
 export async function GET(
     request: NextRequest,
-    { params }: { params: { reviewId: string } }
+    { params }: { params: Promise<{ reviewId: string }> }
 ) {
     try {
         const user = await authenticateUser();
-        const { reviewId } = params;
+        const { reviewId } = await params;
 
         // Validate reviewId
         if (!reviewId || typeof reviewId !== 'string') {
@@ -115,11 +115,11 @@ export async function GET(
 
 export async function DELETE(
     request: NextRequest,
-    { params }: { params: { reviewId: string } }
+    { params }: { params: Promise<{ reviewId: string }> }
 ) {
     try {
         const user = await authenticateUser();
-        const { reviewId } = params;
+        const { reviewId } = await params;
 
         // Validate reviewId
         if (!reviewId || typeof reviewId !== 'string') {

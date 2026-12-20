@@ -5,8 +5,9 @@ import { connectDB } from '@libs/utilities/db';
 import { authenticateSession, RequestError } from '@libs/security/auth';
 import { AIError } from '@libs/ai/errors';
 import { searchReviews, SearchReviewsSchema } from '@libs/search/search-reviews';
+import { searchDocuments, SearchDocumentsSchema } from '@libs/search/search-documents';
 
-const handler = async (event: { body?: unknown; headers?: Record<string, string | undefined> }, context: Context) => {
+const handler = async (event: { resource?: string; body?: unknown; headers?: Record<string, string | undefined> }, context: Context) => {
   context.callbackWaitsForEmptyEventLoop = false;
   const deadlineAt = Date.now() + (context.getRemainingTimeInMillis?.() || 28000) - 1500;
   let response;
@@ -19,10 +20,13 @@ const handler = async (event: { body?: unknown; headers?: Record<string, string 
     }
     // Parse explicitly after authentication: never expose parser internals or
     // connect to the database for malformed inputs, tenant overrides, or vectors.
-    const parsed = SearchReviewsSchema.safeParse(body);
+    // API Gateway supplies resource; request bodies cannot select a service or
+    // inject tenant/vector arguments. Reuse the existing authenticated Lambda.
+    const documents = event.resource === '/search-documents';
+    const parsed = (documents ? SearchDocumentsSchema : SearchReviewsSchema).safeParse(body);
     if (!parsed.success) throw new RequestError('Invalid semantic search request', 400);
     await connectDB();
-    response = formatJSONResponse(await searchReviews(uid, parsed.data, deadlineAt));
+    response = formatJSONResponse(await (documents ? searchDocuments : searchReviews)(uid, parsed.data, deadlineAt));
   } catch (error) {
     let safe = error instanceof RequestError ? error : new RequestError('Semantic search is unavailable', 503);
     if (error instanceof AIError && error.code === 'AI_QUOTA_EXCEEDED') safe = new RequestError('AI search limit reached', 429);

@@ -15,7 +15,7 @@ import { useFormState, useFormStatus } from 'react-dom';
 import { LoadingButton } from '@mui/lab';
 import { onSaveApp } from '@/actions/onSaveApp';
 
-function ConfirmSubmit(): JSX.Element {
+function ConfirmSubmit(): React.JSX.Element {
     const { pending } = useFormStatus();
 
     return (

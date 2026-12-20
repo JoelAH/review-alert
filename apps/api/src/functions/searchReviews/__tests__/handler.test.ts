@@ -1,10 +1,12 @@
 const mockAuth = jest.fn(), mockConnect = jest.fn(), mockSearch = jest.fn();
+const mockDocuments = jest.fn();
 jest.mock('@libs/lambda', () => ({ middyfy: (handler: unknown) => handler }));
 jest.mock('@libs/security/auth', () => ({ authenticateSession: mockAuth,
   RequestError: class RequestError extends Error { constructor(message: string, public statusCode: number) { super(message); } },
 }));
 jest.mock('@libs/utilities/db', () => ({ connectDB: mockConnect }));
 jest.mock('@libs/search/search-reviews', () => ({ ...jest.requireActual('@libs/search/search-reviews'), searchReviews: mockSearch }));
+jest.mock('@libs/search/search-documents', () => ({ ...jest.requireActual('@libs/search/search-documents'), searchDocuments: mockDocuments }));
 const { main } = require('../handler');
 const { RequestError } = require('@libs/security/auth');
 const { AIError } = require('@libs/ai/errors');
@@ -12,7 +14,20 @@ const body = { appIds: ['507f1f77bcf86cd799439012'], query: 'Freezes after login
 beforeEach(() => {
   mockAuth.mockReset().mockResolvedValue('verified-owner'); mockConnect.mockReset().mockResolvedValue({});
   mockSearch.mockReset().mockResolvedValue({ reviews: [], mode: 'semantic', complete: false });
+  mockDocuments.mockReset().mockResolvedValue({ chunks: [], mode: 'semantic', complete: false });
   jest.spyOn(console, 'error').mockImplementation(() => {});
+});
+it('routes the API Gateway document resource to document search with verified identity', async () => {
+  const result = await main({ resource: '/search-documents', body: JSON.stringify(body) }, {});
+  expect(result.statusCode).toBe(200); expect(result.headers['Cache-Control']).toBe('no-store');
+  expect(mockDocuments).toHaveBeenCalledWith('verified-owner', body, expect.any(Number));
+  expect(mockSearch).not.toHaveBeenCalled();
+});
+it('rejects caller-controlled resource/tenant/vector fields in document search before DB work', async () => {
+  for (const extra of [{ resource: '/search-reviews' }, { tenantId: 'foreign' }, { queryVector: [1] }]) {
+    expect((await main({ resource: '/search-documents', body: { ...body, ...extra } }, {})).statusCode).toBe(400);
+  }
+  expect(mockConnect).not.toHaveBeenCalled(); expect(mockDocuments).not.toHaveBeenCalled();
 });
 it('parses JSON after authentication and passes only verified identity with the Lambda deadline', async () => {
   const result = await main({ headers: { Authorization: 'Bearer session' }, body: JSON.stringify(body) }, { getRemainingTimeInMillis: () => 28000 });

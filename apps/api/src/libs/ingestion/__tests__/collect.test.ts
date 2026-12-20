@@ -1,6 +1,6 @@
 const mockPlay = jest.fn(), mockApple = jest.fn(), mockHttp = jest.fn();
 jest.mock('google-play-scraper', () => ({ __esModule: true, default: { reviews: mockPlay, sort: { NEWEST: 'newest' } } }));
-jest.mock('app-store-scraper', () => ({ __esModule: true, default: { reviews: mockApple, sort: { RECENT: 'recent' } } }));
+jest.mock('../apple-reviews', () => ({ collectAppleReviews: mockApple }));
 jest.mock('axios', () => ({ __esModule: true, default: { get: mockHttp } }));
 const { collectReviews } = require('../collect');
 const source = { id: 'source-id', userName: 'Synthetic', text: 'Crash after login.', date: '2026-01-01', score: 1, version: '2.4' };

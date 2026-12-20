@@ -7,6 +7,7 @@ jest.mock('@libs/models/review-pipeline', () => ({ AIEvidenceModel: { find: mock
 jest.mock('@libs/models/ai-usage', () => ({ AIUsageModel: mockUsage }));
 jest.mock('@libs/models/ai-run', () => ({ AIRunModel: { updateOne: mockRun } }));
 const { searchReviews } = require('../search-reviews');
+const { embedSearchQuery, prepareSearchQuery } = require('../query-embedding');
 const { reviewHash, embeddingInput } = require('../../ingestion/identity');
 const tenant = '507f1f77bcf86cd799439011', app = '507f1f77bcf86cd799439012', reviewId = '507f1f77bcf86cd799439013';
 const evidenceId = 'b'.repeat(64);
@@ -128,6 +129,19 @@ it('limits ten searches per tenant per minute including cache hits', async () =>
   for (let i = 0; i < 10; i++) await search();
   await expect(search()).rejects.toMatchObject({ code: 'AI_QUOTA_EXCEEDED' });
   expect(global.fetch).toHaveBeenCalledTimes(1); expect(mockAggregate).toHaveBeenCalledTimes(10);
+});
+it('shares the tenant minute cap across review and document query embeddings', async () => {
+  for (let i = 0; i < 10; i++) await search();
+  await expect(embedSearchQuery({ tenantId: tenant, actorUid: 'firebase-owner', appIds: [app], deadlineAt: Date.now() + 60000 },
+    prepareSearchQuery(question), 'documents')).rejects.toMatchObject({ code: 'AI_QUOTA_EXCEEDED' });
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+});
+it('separates warm query-cache namespaces for reviews and documents', async () => {
+  await search();
+  const context = { tenantId: tenant, actorUid: 'firebase-owner', appIds: [app], deadlineAt: Date.now() + 60000 };
+  expect((await embedSearchQuery(context, prepareSearchQuery(question), 'documents')).embeddingCacheHit).toBe(false);
+  expect((await embedSearchQuery(context, prepareSearchQuery(question), 'documents')).embeddingCacheHit).toBe(true);
+  expect(global.fetch).toHaveBeenCalledTimes(2);
 });
 it('enforces the monthly request cap on cache hits', async () => {
   process.env.AI_MONTHLY_REQUEST_LIMIT = '1';

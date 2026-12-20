@@ -2,8 +2,13 @@
   "name": "appreviewquest",
   "version": "0.1.0",
   "private": true,
-  "workspaces": ["apps/*", "packages/*"],
-  "engines": { "node": "22.x" },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "npm run dev:web",
     "dev:web": "npm run dev --workspace @appreviewquest/web",
@@ -15,14 +20,36 @@
     "test": "npm run test:web",
     "test:web": "npm run test --workspace @appreviewquest/web --",
     "test:api": "npm run test --workspace @appreviewquest/api --",
+    "eval:assistant": "npm run eval:assistant --workspace @appreviewquest/api --",
     "eval:classification": "npm run eval:classification --workspace @appreviewquest/api --",
     "eval:retrieval": "npm run eval:retrieval --workspace @appreviewquest/api --",
     "eval:retrieval:live": "npm run eval:retrieval:live --workspace @appreviewquest/api --",
+    "documents:demo-browser": "npm run documents:demo-browser --workspace @appreviewquest/api --",
+    "documents:demo-setup": "npm run documents:demo-setup --workspace @appreviewquest/api --",
+    "documents:storage-smoke": "npm run documents:storage-smoke --workspace @appreviewquest/api --",
     "backfill:reviews": "npm run backfill:reviews --workspace @appreviewquest/api --",
     "work:reviews": "npm run work:reviews --workspace @appreviewquest/api --",
     "test:integration:reviews": "npm run test:integration:reviews --workspace @appreviewquest/api --",
     "benchmark:embeddings": "npm run compare --workspace @appreviewquest/embedding-benchmark --",
     "search:setup": "npm run search:setup --workspace @appreviewquest/api --",
-    "test:baseline": "npm run test:api -- --silent && npm run test:web -- --runInBand --silent --watch=false src/app/api/reviews src/app/api/quests src/lib/db/__tests__/db.test.ts src/lib/models/__tests__/review.contract.test.ts src/actions/__tests__/onSaveApp.auth.test.ts"
+    "documents:search-setup": "npm run documents:search-setup --workspace @appreviewquest/api --",
+    "documents:staging": "npm run documents:staging --workspace @appreviewquest/api --",
+    "documents:staging-setup": "npm run documents:staging-setup --workspace @appreviewquest/api --",
+    "test:baseline": "npm run test:api -- --silent && npm run test:web -- --runInBand --silent --watch=false src/app/api/reviews src/app/api/quests src/lib/db/__tests__/db.test.ts src/lib/models/__tests__/review.contract.test.ts src/actions/__tests__/onSaveApp.auth.test.ts",
+    "check:security-tooling": "node scripts/check-security-tooling.cjs",
+    "check:security-production": "node scripts/check-security-production.cjs",
+    "check:security-api-package": "node scripts/check-security-api-package.cjs"
+  },
+  "overrides": {
+    "postcss": "8.5.35",
+    "firebase-admin": {
+      "@firebase/database-compat": "2.1.7"
+    },
+    "@grpc/grpc-js": "^1.13.6",
+    "tar": "8.1.10",
+    "adm-zip": "0.6.1",
+    "@serverless/dashboard-plugin": {
+      "simple-git": "4.3.1"
+    }
   }
 }

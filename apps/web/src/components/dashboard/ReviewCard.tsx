@@ -7,6 +7,7 @@ import {
   Typography,
   Box,
   Rating,
+  Chip,
   Tooltip,
   useTheme,
   useMediaQuery,
@@ -36,7 +37,7 @@ import { ReviewSentiment, ReviewQuest, ReviewPriority } from '@/lib/models/clien
 import { ReviewCardProps } from './types';
 import CreateQuestButton from './CreateQuestButton';
 
-const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, platform, onQuestCreated, onDelete, highlighted = false }) => {
+const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, platform, onQuestCreated, onDelete, highlighted = false, actionsDisabled = false }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
@@ -59,6 +60,7 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
 
   // Decode HTML entities in text
   const decodeHtmlEntities = (text: string): string => {
+    if (typeof document === 'undefined') return text.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
     const textarea = document.createElement('textarea');
     textarea.innerHTML = text;
     return textarea.value;
@@ -227,27 +229,17 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
     <Tooltip title={getSentimentTooltip()} arrow placement="left">
       <Card
         sx={{
-          mb: 2,
-          borderLeft: `4px solid ${getSentimentBorderColor()}`,
-          transition: 'all 0.2s ease-in-out',
-          cursor: 'pointer',
-          backgroundColor: highlighted ? theme.palette.action.selected : 'background.paper',
-          boxShadow: highlighted ? theme.shadows[4] : theme.shadows[1],
-          '&:hover': {
-            transform: 'translateY(-2px)',
-            boxShadow: theme.shadows[4],
-            borderLeftWidth: '6px',
-          },
-          '@media (max-width: 600px)': {
-            mb: 1.5,
-            '&:hover': {
-              transform: 'none', // Disable hover transform on mobile
-              boxShadow: theme.shadows[2],
-            },
-          },
+          mb: 0,
+          border: '1px solid',
+          borderColor: highlighted ? 'primary.main' : 'divider',
+          borderRadius: '14px',
+          transition: 'border-color 160ms ease-out',
+          backgroundColor: highlighted ? '#f0f7ec' : 'background.paper',
+          boxShadow: 'none',
+          '&:hover': { borderColor: '#a4b8a9' },
         }}
       >
-        <CardContent sx={{ p: isMobile ? 2 : 3 }}>
+        <CardContent sx={{ p: isMobile ? 2 : 2.75, '&:last-child': { pb: isMobile ? 2 : 2.75 } }}>
           {/* Header with platform, app name, and indicators */}
           <Box
             sx={{
@@ -263,6 +255,7 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
               {getPlatformIcon()}
               <Typography
                 variant="subtitle2"
+                component="h3"
                 sx={{
                   fontWeight: 600,
                   color: theme.palette.text.primary,
@@ -277,6 +270,8 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
             </Box>
             
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
+              <Chip size="small" label={getSentimentTooltip().replace(' feedback', '')}
+                sx={{ height: 23, fontSize: 11, backgroundColor: '#f4f6f1', color: [ReviewSentiment.POSITIVE, ReviewSentiment.NEGATIVE].includes(review.sentiment) ? getSentimentBorderColor() : 'text.secondary', border: '1px solid', borderColor: getSentimentBorderColor() }} />
               {getQuestIcon()}
               {getPriorityIndicator()}
             </Box>
@@ -334,11 +329,11 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
               variant="body2"
               sx={{
                 color: theme.palette.text.primary,
-                lineHeight: 1.5,
+                lineHeight: 1.8,
                 fontSize: isMobile ? '0.875rem' : '1rem',
                 wordBreak: 'break-word',
-                pr: isMobile ? 0 : 12, // Add padding right to avoid overlap with button on desktop
-                pb: isMobile ? 6 : 0, // Add padding bottom on mobile
+                pr: 0,
+                pb: 0,
               }}
             >
               {decodeHtmlEntities(review.comment)}
@@ -347,22 +342,20 @@ const ReviewCard: React.FC<ReviewCardProps> = React.memo(({ review, appName, pla
             {/* Action buttons positioned at bottom right */}
             <Box
               sx={{
-                position: 'absolute',
-                bottom: isMobile ? 0 : -8,
-                right: 0,
-                zIndex: 1,
+                position: 'relative',
+                justifyContent: 'flex-end',
+                mt: 2,
                 display: 'flex',
                 gap: 1,
                 alignItems: 'center',
               }}
             >
-              <CreateQuestButton 
-                review={review} 
-                onQuestCreated={onQuestCreated}
-              />
+              {!actionsDisabled && <CreateQuestButton review={review} onQuestCreated={onQuestCreated} />}
               <Tooltip title="Delete review" arrow>
                 <IconButton
                   size="small"
+                  aria-label="Delete review"
+                  disabled={actionsDisabled}
                   onClick={handleDeleteClick}
                   sx={{
                     color: theme.palette.error.main,

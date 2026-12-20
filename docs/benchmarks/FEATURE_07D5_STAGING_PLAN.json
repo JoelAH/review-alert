@@ -1,0 +1,67 @@
+{
+  "feature": "07D5 document staging preparation",
+  "mode": "offline-plan",
+  "database": "appalert_test",
+  "fixture": {
+    "filename": "staging-login-notes.md",
+    "text": "# Login issue\nVersion 2.4 login fails offline. Workaround: connect to the internet before signing in.\n",
+    "query": "login fails offline",
+    "bytes": 102,
+    "expectedChunkCount": 1
+  },
+  "proposedLiveBudget": {
+    "maxModelCalls": 2,
+    "maxInputTokens": 256,
+    "conservativeInputBound": 152,
+    "model": "text-embedding-3-small",
+    "dimensions": 512,
+    "stages": [
+      "one document embedding",
+      "one query embedding"
+    ],
+    "paidRetries": 0,
+    "judgeCalls": 0
+  },
+  "index": {
+    "collection": "knowledge_vectors",
+    "name": "document_chunks_vector_v1",
+    "definition": {
+      "fields": [
+        {
+          "type": "vector",
+          "path": "vector",
+          "numDimensions": 512,
+          "similarity": "cosine"
+        },
+        {
+          "type": "filter",
+          "path": "tenantId"
+        },
+        {
+          "type": "filter",
+          "path": "appId"
+        },
+        {
+          "type": "filter",
+          "path": "profileId"
+        },
+        {
+          "type": "filter",
+          "path": "documentId"
+        }
+      ]
+    }
+  },
+  "execution": [
+    "Upload this synthetic document through the authenticated UI.",
+    "Extract and verify exactly one chunk.",
+    "Generate the document and query embeddings within a durable run-specific budget.",
+    "Verify real vector retrieval and filename/heading citation.",
+    "Cancel the document and verify it is no longer retrieved, then verify scoped cleanup."
+  ],
+  "modelApiCalls": 0,
+  "externalWrites": 0,
+  "liveExecutionImplemented": false,
+  "liveExecutionApproved": false,
+  "note": "This command cannot execute AI calls, uploads, fixture writes, deployment, index creation or cleanup. Live run budget enforcement is a required future gate, not an enabled runner."
+}
