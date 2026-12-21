@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 const Schema = mongoose.Schema;
 
 export const SubscriptionSchema = new Schema({
+  proOverride: { type: Boolean, default: false },
   uid: { type: String, required: true, index: true },
   lemonSqueezyCustomerId: { type: String },
   lemonSqueezySubscriptionId: { type: String, index: true },
@@ -34,6 +35,7 @@ export type SubscriptionStatus =
 export type Subscription = {
   _id?: any;
   uid: string;
+  proOverride?: boolean;
   lemonSqueezyCustomerId?: string;
   lemonSqueezySubscriptionId?: string;
   variantId?: string;

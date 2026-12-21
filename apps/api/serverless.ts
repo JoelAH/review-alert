@@ -57,6 +57,9 @@ const serverlessConfiguration: AWS = {
       DOCUMENT_BUCKET_OWNER: '${env:DOCUMENT_BUCKET_OWNER, ""}',
       AI_EMBEDDING_MAX_DB_BYTES: '${env:AI_EMBEDDING_MAX_DB_BYTES, ""}',
       AI_CLASSIFICATION_MODEL: '${env:AI_CLASSIFICATION_MODEL, "gpt-6-luna"}',
+      AI_CUSTOMER_INDEXING_ENABLED: '${env:AI_CUSTOMER_INDEXING_ENABLED, "false"}',
+      AI_PRO_INDEX_MONTHLY_TOKENS: '${env:AI_PRO_INDEX_MONTHLY_TOKENS, "100000"}',
+      MCP_INDEX_APPS: '${env:MCP_INDEX_APPS, ""}',
       AI_OWNER_UIDS: '${env:AI_OWNER_UIDS, ""}',
       AI_MONTHLY_GLOBAL_TOKEN_LIMIT: '${env:AI_MONTHLY_GLOBAL_TOKEN_LIMIT, ""}',
       AI_MONTHLY_TENANT_TOKEN_LIMIT: '${env:AI_MONTHLY_TENANT_TOKEN_LIMIT, ""}',
@@ -75,7 +78,17 @@ const serverlessConfiguration: AWS = {
     }
   },
   // import the function via paths
-  functions: { updateReviews, scheduleReviews, searchReviews, documents, assistant, assistantWorker },
+  functions: {
+    ...(process.env.MCP_PACKAGE === 'true' ? { mcp: {
+      handler:'src/functions/mcp/handler.main',timeout:28,
+      environment:{
+        FIREBASE_SERVICE_ACCOUNT_KEY:'${env:FIREBASE_SERVICE_ACCOUNT_KEY, ""}',
+        MCP_ENABLED:'${env:MCP_ENABLED, "false"}', MCP_ORIGIN:'${env:MCP_ORIGIN, ""}',
+        MCP_CLIENTS:'${env:MCP_CLIENTS, ""}', MCP_SEMANTIC_ENABLED:'${env:MCP_SEMANTIC_ENABLED, "false"}'
+      },
+      events:[{http:{method:'POST',path:'mcp-gateway',private:true}}]
+    }} : {}),
+    updateReviews, scheduleReviews, searchReviews, documents, assistant, assistantWorker },
   resources: {
     Conditions: { DocumentStoragePolicyConfigured: { 'Fn::Not': [{ 'Fn::Equals': ['${env:DOCUMENT_STORAGE_POLICY_ARN, ""}', ''] }] } },
     Resources: { AssistantApiRole: {
@@ -92,6 +105,7 @@ const serverlessConfiguration: AWS = {
       },
     } },
     extensions: {
+      ...(process.env.MCP_PACKAGE === 'true' ? {McpLambdaFunction:{Properties:{Runtime:'nodejs22.x'}}}:{}),
       UpdateReviewsLambdaFunction: { Properties: { Runtime: 'nodejs22.x' } },
       ScheduleReviewsLambdaFunction: { Properties: { Runtime: 'nodejs22.x', Role: documentRole } },
       SearchReviewsLambdaFunction: { Properties: { Runtime: 'nodejs22.x' } },

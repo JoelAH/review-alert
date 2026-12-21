@@ -1,3 +1,4 @@
+import { isDelegated } from './delegation';
 import { createHash } from 'node:crypto';
 import { Types } from 'mongoose';
 import { z } from 'zod';
@@ -38,7 +39,7 @@ function ownsAll(owner: any, appIds: string[]) {
 export async function authorizeDocumentSearch(actorUid: string, appIds: string[], documentIds?: string[]) {
   if (typeof actorUid !== 'string' || !actorUid.trim() || actorUid.length > 128) throw new RequestError('Invalid document search request', 400);
   if (process.env.AI_DOCUMENT_SEARCH_ENABLED !== 'true' ||
-      !(process.env.AI_OWNER_UIDS || '').split(',').map(uid => uid.trim()).includes(actorUid)) throw new RequestError('Document search is disabled', 503);
+      !isDelegated(actorUid) && !(process.env.AI_OWNER_UIDS || '').split(',').map(uid => uid.trim()).includes(actorUid)) throw new RequestError('Document search is disabled', 503);
   const owner = await UserModel.findOne({ uid: actorUid }).select({ _id: 1, 'apps._id': 1 }).maxTimeMS(500).lean();
   if (!ownsAll(owner, appIds)) throw new RequestError('App access denied', 403);
   const tenantId = new Types.ObjectId(String(owner._id));

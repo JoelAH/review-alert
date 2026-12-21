@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { record, recordDecision } from '../review-audit';
 import { Types } from 'mongoose';
 import { ReviewModel } from '../models/review';
 import { ReviewSourceModel, ReviewIngestionModel, AIEvidenceModel } from '../models/review-pipeline';
@@ -5,7 +7,7 @@ import { ReviewOwner, SourceReview, SourceReviewSchema, hash, reviewHash, source
 import { collectReviews } from './collect';
 import { enqueueReviewJobs } from '../jobs/review-jobs';
 
-export async function persistSourceReview(owner: ReviewOwner, input: SourceReview) {
+export async function persistSourceReview(owner: ReviewOwner, input: SourceReview, runId?: string) {
   if (![owner.tenantId, owner.appId].every(id => /^[a-f\d]{24}$/i.test(id))) throw new Error('REVIEW_OWNER');
   const review = SourceReviewSchema.parse(input);
   const key = sourceIdentity(owner, review);
@@ -56,6 +58,7 @@ export async function persistSourceReview(owner: ReviewOwner, input: SourceRevie
     try {
       const inserted = !existing ? await ReviewModel.findOneAndUpdate({ _id: source.reviewId, ...scope }, {
         $setOnInsert: { ...fields, ...scope, analysisStatus: 'pending', aiQueuePending: true,
+          ...(owner.notifyOwner && runId ? { notificationRunId: runId } : {}),
           aiNotifyPending: !!owner.notifyOwner && review.date.getTime() >= Date.now() - 86400000,
           createdAt: new Date(), updatedAt: new Date() },
       }, { upsert: true, new: true, runValidators: true, includeResultMetadata: true }) : undefined;
@@ -87,6 +90,29 @@ export async function persistSourceReview(owner: ReviewOwner, input: SourceRevie
 }
 
 export async function ingestApp(owner: ReviewOwner, deadlineAt?: number) {
+  const runId = randomUUID();
+  const started = Date.now();
+  const scope = { user: owner.tenantId, appId: owner.appId };
+  const meta = { runId, trigger: owner.notifyOwner ? 'scheduled' as const : 'manual' as const, store: owner.store };
+  await record(scope, 'SCRAPE_STARTED', meta);
+  const counts = { processed: 0, created: 0, updated: 0 };
+  try {
+    const result = await collectAndPersist(owner, runId, counts, deadlineAt);
+    const { page, complete } = result;
+    await record(scope, !complete || page.skipped || page.hasMore ? 'SCRAPE_PARTIAL' : 'SCRAPE_COMPLETED', {
+      ...meta, ...counts, received: page.received, skipped: page.skipped, pages: page.pages, hasMore: page.hasMore,
+      durationMs: Date.now() - started, reason: !complete ? 'DEADLINE' : page.skipped ? 'INVALID_ROWS' : page.hasMore ? 'MORE_PAGES' : undefined,
+    });
+    return { changes: result.changes, createdIds: result.createdIds, coverage: result.coverage };
+  } catch (error) {
+    await record(scope, 'SCRAPE_FAILED', { ...meta, ...counts, durationMs: Date.now() - started,
+      reason: error instanceof Error && error.message === 'COLLECTION_FAILED' ? 'COLLECTION_FAILED' : 'PROCESSING_FAILED' });
+    throw error;
+  }
+}
+
+async function collectAndPersist(owner: ReviewOwner, runId: string,
+  counts: { processed: number; created: number; updated: number }, deadlineAt?: number) {
   let page: Awaited<ReturnType<typeof collectReviews>>;
   try { page = await collectReviews(owner.store, owner.externalAppId); }
   catch {
@@ -101,8 +127,13 @@ export async function ingestApp(owner: ReviewOwner, deadlineAt?: number) {
   let accepted = 0;
   for (const review of page.reviews) {
     if (deadlineAt && Date.now() + 4000 > deadlineAt) break;
-    const result = await persistSourceReview(owner, review);
+    const result = await persistSourceReview(owner, review, runId);
     accepted++;
+    counts.processed++;
+    if (result.created) {
+      counts.created++;
+      await recordDecision(result.review, owner.actorUid, !!owner.notifyOwner, runId);
+    } else if (result.changed) counts.updated++;
     if (result.changed) changes.push(result.review);
     if (result.created) createdIds.push(String(result.review._id));
     // Also repairs an enqueue interrupted after the canonical write. Failures of
@@ -122,5 +153,5 @@ export async function ingestApp(owner: ReviewOwner, deadlineAt?: number) {
     hasMore: page.hasMore || !complete, nextCursor: complete ? page.nextCursor : undefined,
     status: complete && !page.skipped && !page.hasMore ? 'complete-page' : 'partial',
   }, $unset: { errorCode: 1 } }, { upsert: true });
-  return { changes, createdIds, coverage: { accepted, hasMore: page.hasMore || !complete } };
+  return { page, complete, changes, createdIds, coverage: { accepted, hasMore: page.hasMore || !complete } };
 }

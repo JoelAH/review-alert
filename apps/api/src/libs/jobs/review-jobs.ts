@@ -1,3 +1,4 @@
+import { indexingEnabled } from '../ai/embeddings';
 import { randomUUID } from 'node:crypto';
 import { AIJobModel, AIEvidenceModel, AIPipelineControlModel } from '../models/review-pipeline';
 import { embeddingInput, hash, PROFILE_ID, reviewHash } from '../ingestion/identity';
@@ -22,7 +23,7 @@ export async function claimPipelineSlot(kind: 'jobs' | 'evidence', id: string) {
 }
 
 export async function enqueueReviewJobs(review: any, actorUid: string) {
-  if (!reviewJobsEnabled() || !ownerEnabled(actorUid)) return false;
+  if (!reviewJobsEnabled() || (!ownerEnabled(actorUid) && !indexingEnabled(String(review.user),String(review.appId)))) return false;
   if (review.contentHash !== reviewHash(review.comment)) {
     const current = await ReviewModel.findOneAndUpdate({ _id: review._id, user: review.user, appId: review.appId,
       comment: review.comment }, { $set: { contentHash: reviewHash(review.comment) } }, { new: true });
@@ -33,7 +34,7 @@ export async function enqueueReviewJobs(review: any, actorUid: string) {
   const sourceContentHash = reviewHash(review.comment);
   const classified = (review.analysisStatus === 'classified' || (!review.analysisStatus && !!review.sentiment)) &&
     (!review.analysisContentHash || review.analysisContentHash === sourceContentHash);
-  if (!classified) await enqueue({ ...scope, kind: 'classification', profileId: 'classification-v1',
+  if (!classified && ownerEnabled(actorUid)) await enqueue({ ...scope, kind: 'classification', profileId: 'classification-v1',
     inputHash: sourceContentHash, sourceContentHash, notifyOwner: review.aiNotifyPending === true });
   if (process.env.AI_EMBEDDINGS_ENABLED !== 'true') return true;
   let input: ReturnType<typeof embeddingInput>;

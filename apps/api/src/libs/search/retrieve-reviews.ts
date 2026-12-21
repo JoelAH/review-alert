@@ -1,3 +1,4 @@
+import { isDelegated } from './delegation';
 import { Types } from 'mongoose';
 import { z } from 'zod';
 import { UserModel } from '../models/user';
@@ -43,7 +44,7 @@ export async function authorizeReviewSearch(actorUid: string, appIds: string[]) 
     throw new RequestError('Invalid semantic search request', 400);
   }
   if (process.env.AI_SEMANTIC_SEARCH_ENABLED !== 'true' ||
-      !(process.env.AI_OWNER_UIDS || '').split(',').map(uid => uid.trim()).includes(actorUid)) {
+      !isDelegated(actorUid) && !(process.env.AI_OWNER_UIDS || '').split(',').map(uid => uid.trim()).includes(actorUid)) {
     throw new RequestError('Semantic search is disabled', 503);
   }
   const owner = await UserModel.findOne({ uid: actorUid }).select({ _id: 1, 'apps._id': 1 }).lean();

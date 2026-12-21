@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { AIContext } from '../ai/classification-schema';
 import { AIUsageModel } from '../models/ai-usage';
-import { assertAIOwner, usageBudgetConfig } from '../ai/config';
+import { isDelegated } from './delegation';
+import { assertProviderReady, assertAIOwner, usageBudgetConfig } from '../ai/config';
 import { invokeEmbeddings } from '../ai/embeddings';
 import { AIError } from '../ai/errors';
 import { observeModelOperation } from '../ai/observability';
@@ -48,7 +49,8 @@ export async function embedSearchQuery(context: AIContext, prepared: ReturnType<
   const requireTime = (milliseconds: number) => {
     if (!deadlineAt || !Number.isFinite(deadlineAt) || Date.now() + milliseconds > deadlineAt) throw new AIError('AI_TIME_BUDGET');
   };
-  assertAIOwner(actorUid);
+  if (isDelegated(actorUid)) assertProviderReady();
+  else assertAIOwner(actorUid);
   const config = { ...usageBudgetConfig(), model: EMBEDDING_PROFILE.model, pricing: 'embedding' as const };
   await admitSearch(tenantId);
   const key = hash('search-query-v2', kind, tenantId, actorUid, PROFILE_ID, prepared.inputHash);

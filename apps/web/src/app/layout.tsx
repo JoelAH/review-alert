@@ -12,22 +12,22 @@ const lato = Lato({
 })
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://reviewquest.app'),
-  title: { default: 'ReviewQuest | App Review Monitoring & Feedback Management', template: '%s | ReviewQuest' },
-  description: 'Bring Chrome Web Store, Google Play, and App Store reviews into one dashboard. Organize customer feedback, create quests, and track product improvements.',
+  metadataBase: new URL('https://www.appreviewquest.com'),
+  title: { default: 'App Review Monitoring for AI Agents via MCP | ReviewQuest', template: '%s | ReviewQuest' },
+  description: 'Preview AI agent access via MCP. Search Google Play, App Store and Chrome Web Store reviews, compare ratings and spot recurring bugs with read-only access.',
   applicationName: 'ReviewQuest',
   robots: { index: true, follow: true },
   openGraph: {
     type: 'website', locale: 'en_US', siteName: 'ReviewQuest',
-    title: 'ReviewQuest — Your reviews. Your next big thing.',
-    description: 'All your app reviews, one clear picture. Turn customer feedback into your next product breakthrough.',
-    images: [{ url: 'https://reviewquest.app/social-preview.png', width: 1200, height: 630, alt: 'ReviewQuest — App review monitoring and feedback management' }],
+    title: 'App Review Monitoring for AI Agents via MCP | ReviewQuest',
+    description: 'Preview AI agent access via MCP. Search Google Play, App Store and Chrome Web Store reviews, compare ratings and spot recurring bugs with read-only access.',
+    images: [{ url: 'https://www.appreviewquest.com/social-preview.png', width: 1200, height: 630, alt: 'ReviewQuest — App review monitoring and feedback management' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ReviewQuest — Your reviews. Your next big thing.',
-    description: 'Monitor app reviews across Chrome Web Store, Google Play, and the App Store. Start free.',
-    images: ['https://reviewquest.app/social-preview.png'],
+    title: 'App Review Monitoring for AI Agents via MCP | ReviewQuest',
+    description: 'Preview AI agent access via MCP. Search Google Play, App Store and Chrome Web Store reviews, compare ratings and spot recurring bugs with read-only access.',
+    images: ['https://www.appreviewquest.com/social-preview.png'],
   },
 };
 

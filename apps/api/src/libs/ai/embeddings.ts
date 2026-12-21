@@ -1,13 +1,22 @@
+import { automaticIndexing, indexingScope } from '../jobs/indexing-policy';
 import { z } from 'zod';
-import { assertAIOwner, usageBudgetConfig, positiveInteger } from './config';
+import { assertAIOwner, assertProviderReady, usageBudgetConfig, positiveInteger } from './config';
 import { AIError } from './errors';
 import { EMBEDDING_PROFILE } from '../ingestion/identity';
 
-export function embeddingConfig(actorUid: string) {
+export function indexingEnabled(tenant:string,app:string) {
+  if (automaticIndexing()) return !!indexingScope(tenant, app);
+  return [tenant,app].every(id=>/^[a-f0-9]{24}$/.test(id)) &&
+    (process.env.MCP_INDEX_APPS || '').split(',').includes(tenant+'/'+app);
+}
+export function embeddingConfig(actorUid: string,tenant='',app='') {
   if (process.env.AI_EMBEDDINGS_ENABLED !== 'true' || process.env.AI_REVIEW_JOBS_ENABLED !== 'true') throw new AIError('AI_DISABLED');
-  assertAIOwner(actorUid);
+  const scope = indexingScope(tenant, app);
+  if (scope && scope.uid !== actorUid) throw new AIError('AI_DISABLED');
+  if(indexingEnabled(tenant,app)) assertProviderReady();
+  else assertAIOwner(actorUid);
   positiveInteger('AI_EMBEDDING_MAX_DB_BYTES');
-  return { ...usageBudgetConfig(), model: EMBEDDING_PROFILE.model, pricing: 'embedding' as const };
+  return { ...usageBudgetConfig(), indexTokenLimit: scope?.tokens, model: EMBEDDING_PROFILE.model, pricing: 'embedding' as const };
 }
 
 // Small native adapter preserves response indices and actual usage. LangChain's

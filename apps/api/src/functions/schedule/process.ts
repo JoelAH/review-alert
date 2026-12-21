@@ -1,21 +1,38 @@
+import { isPro } from '@libs/jobs/indexing-policy';
 import { UserModel } from '@libs/models/user';
 import { SubscriptionModel } from '@libs/models/subscription';
-import { AuditLogModel } from '@libs/models/audit-log';
+import { randomUUID } from 'node:crypto';
+import { record, notificationScope } from '@libs/review-audit';
 import { analyzeReviews, CollectedReview } from '@libs/services/review-analysis';
 import { safeAIError } from '@libs/ai/errors';
 import { ingestApp } from '@libs/ingestion/persist';
-import { reviewJobsEnabled, consumeReviewNotification } from '@libs/jobs/review-jobs';
+import { ownerEnabled, reviewJobsEnabled, consumeReviewNotification } from '@libs/jobs/review-jobs';
 import { processAppJobs } from '@libs/jobs/review-worker';
 
 const EMAIL_URL = process.env.EMAIL_URL;
 const EMAIL_API_KEY = process.env.EMAIL_API_KEY;
 
 async function notifyClassified(review: any, owner: any) {
-    await sendNotification(owner.email, { name: review.name, date: review.date, score: review.rating,
-        text: review.comment, sentiment: review.sentiment, priority: review.priority, quest: review.quest });
-    await AuditLogModel.create({ user: owner._id, reviewId: review._id, appId: review.appId,
-        event: 'REVIEW_CLASSIFIED', status: 'SUCCESS',
-        meta: { sentiment: review.sentiment, category: review.quest, priority: review.priority } });
+    const scope = { user: owner._id, reviewId: review._id, appId: review.appId };
+    const meta = { runId: review.notificationRunId, attemptId: randomUUID() };
+    await record(scope, 'REVIEW_CLASSIFIED', { runId: meta.runId,
+        sentiment: review.sentiment, category: review.quest, priority: review.priority });
+    if (!EMAIL_URL || !EMAIL_API_KEY || !owner.email) {
+        await record(scope, 'NOTIFICATION_BLOCKED', { ...meta, reason: 'EMAIL_CONFIGURATION' });
+        return;
+    }
+    await record(scope, 'NOTIFICATION_ATTEMPT', meta);
+    const started = Date.now();
+    try {
+        const response = await sendNotification(owner.email, { name: review.name, date: review.date, score: review.rating,
+            text: review.comment, sentiment: review.sentiment, priority: review.priority, quest: review.quest });
+        await record(scope, response.ok ? 'NOTIFICATION_ACCEPTED' : 'NOTIFICATION_FAILED', {
+            ...meta, httpStatus: response.status, durationMs: Date.now() - started,
+            reason: response.ok ? undefined : 'EMAIL_HTTP_ERROR',
+        });
+    } catch {
+        await record(scope, 'NOTIFICATION_UNKNOWN', { ...meta, reason: 'NO_RESPONSE', durationMs: Date.now() - started });
+    }
 }
 
 export async function processApps(deadlineAt = Date.now() + 890000): Promise<void> {
@@ -23,21 +40,18 @@ export async function processApps(deadlineAt = Date.now() + 890000): Promise<voi
     for (const user of users) {
         if (Date.now() + 15000 > deadlineAt) break;
         const subscription = await SubscriptionModel.findOne({ uid: user.uid });
-        const isPro = subscription?.status === 'active' || (subscription?.status === 'cancelled' &&
-            !!subscription.expiresAt && new Date(subscription.expiresAt) > new Date());
-        const apps = isPro ? user.apps : user.apps.slice(0, 1);
+        const apps = isPro(subscription) ? user.apps.slice(0, 50) : user.apps.slice(0, 1);
         const changes: CollectedReview[] = [];
-        const notificationIds = new Set<string>();
+        const notificationIds = new Map<string, { appId: string; runId?: string }>();
         for (const app of apps) {
             if (Date.now() + 15000 > deadlineAt) break;
             const result = await ingestApp({ tenantId: String(user._id), appId: String(app._id),
                 actorUid: user.uid, store: app.store, externalAppId: app.appId, notifyOwner: true }, deadlineAt);
             for (const review of result.changes) {
                 changes.push({ id: String(review._id), text: review.comment, appId: String(app._id), contentHash: review.contentHash });
-                if (result.createdIds.includes(String(review._id)) && new Date(review.date).getTime() >= Date.now() - 86400000) notificationIds.add(String(review._id));
-                await AuditLogModel.create({ user: user._id, reviewId: review._id, appId: app._id,
-                    event: result.createdIds.includes(String(review._id)) ? 'REVIEW_CREATED' : 'REVIEW_UPDATED',
-                    status: 'SUCCESS', meta: { store: app.store, rating: review.rating } });
+                if (result.createdIds.includes(String(review._id)) && new Date(review.date).getTime() >= Date.now() - 86400000) notificationIds.set(String(review._id), { appId: String(app._id), runId: review.notificationRunId });
+                await record({ user: user._id, reviewId: review._id, appId: app._id },
+                    result.createdIds.includes(String(review._id)) ? 'REVIEW_CREATED' : 'REVIEW_UPDATED', { store: app.store, rating: review.rating });
             }
         }
         if (reviewJobsEnabled()) {
@@ -45,10 +59,15 @@ export async function processApps(deadlineAt = Date.now() + 890000): Promise<voi
             // jobs too, while scheduled collection retains its Free/Pro boundary.
             for (const app of user.apps) {
                 if (Date.now() + 25000 > deadlineAt) break;
-                await processAppJobs(String(user._id), String(app._id), deadlineAt, notifyClassified);
+                try {
+                    await processAppJobs(String(user._id), String(app._id), deadlineAt, notifyClassified);
+                } catch (error) {
+                    console.warn('review_jobs_paused', { code: safeAIError(error) });
+                }
             }
             continue;
         }
+        let blockedReason = 'OBSOLETE';
         try {
             for (let offset = 0; offset < changes.length; offset += 100) {
                 const analyzed = await analyzeReviews(changes.slice(offset, offset + 100), {
@@ -57,21 +76,31 @@ export async function processApps(deadlineAt = Date.now() + 890000): Promise<voi
                 for (const review of analyzed) {
                     const eligible = await consumeReviewNotification(String(user._id), String(review.appId), review);
                     if (eligible && notificationIds.has(String(review._id))) await notifyClassified(review, user);
+                    else if (notificationIds.has(String(review._id))) await record(notificationScope(review),
+                        'NOTIFICATION_SKIPPED', { runId: review.notificationRunId, reason: 'NOT_PENDING' });
+                    notificationIds.delete(String(review._id));
                 }
             }
         } catch (error) {
             const code = safeAIError(error);
+            blockedReason = code;
             console.error('review_analysis_failed', { code });
-            await AuditLogModel.create({ user: user._id, event: 'REVIEW_CLASSIFICATION_FAILED', status: 'ERROR', message: code });
+            await record({ user: user._id }, 'REVIEW_CLASSIFICATION_FAILED', { reason: code });
+        }
+        for (const [reviewId, pending] of notificationIds) {
+            if (process.env.AI_CLASSIFICATION_ENABLED === 'true' && ownerEnabled(user.uid)) {
+                await record({ user: user._id, appId: pending.appId, reviewId }, 'NOTIFICATION_BLOCKED',
+                    { reason: blockedReason, runId: pending.runId });
+            }
         }
     }
 }
 
 async function sendNotification(email: string, review: { name: string, date: Date, score: number, text: string, sentiment?: string, quest?: string, priority?: string }) {
     const { name, date, score, text, sentiment, quest, priority } = review;
-    try {
-        // @ts-ignore
-        await fetch(EMAIL_URL, {
+    return fetch(EMAIL_URL!, {
+            signal: AbortSignal.timeout(10000),
+            redirect: 'error',
             method: "POST",
             body: JSON.stringify({
                 to: email,
@@ -93,15 +122,5 @@ async function sendNotification(email: string, review: { name: string, date: Dat
                 "Content-Type": "application/json",
                 "x-api-key": EMAIL_API_KEY || '',
             },
-        });
-    }
-    catch (e) {
-        console.log('error sending email');
-
-        await AuditLogModel.create({
-            event: 'NOTIFICATION_FAILED',
-            status: 'ERROR',
-            message: 'NOTIFICATION_FAILED'
-        });
-    }
+    });
 }

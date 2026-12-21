@@ -10,6 +10,7 @@
     "node": "22.x"
   },
   "scripts": {
+    "check:mcp": "npm run check:mcp --workspace @appreviewquest/api",
     "dev": "npm run dev:web",
     "dev:web": "npm run dev --workspace @appreviewquest/web",
     "dev:api": "npm run dev --workspace @appreviewquest/api",

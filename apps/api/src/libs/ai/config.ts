@@ -12,6 +12,9 @@ export function positiveInteger(name: string, fallback?: number) {
 export function assertAIOwner(actorUid: string) {
   const allowlist = (process.env.AI_OWNER_UIDS || '').split(',').map(value => value.trim()).filter(Boolean);
   if (!allowlist.includes(actorUid)) throw new AIError('AI_DISABLED');
+  assertProviderReady();
+}
+export function assertProviderReady() {
   // Raw automatic tracing stays disabled. Feature 04 exports allowlisted metadata explicitly.
   if ([process.env.LANGSMITH_TRACING, process.env.LANGCHAIN_TRACING_V2].includes('true')) throw new AIError('AI_CONFIGURATION');
   if (!process.env.OPENAI_API_KEY) throw new AIError('AI_CONFIGURATION');

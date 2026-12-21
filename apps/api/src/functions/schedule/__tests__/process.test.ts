@@ -70,6 +70,20 @@ describe('scheduled review lifecycle with real classification/persistence orches
     expect(email.message).toContain('BUG');
   });
 
+  it.each([[202, 'NOTIFICATION_ACCEPTED'], [503, 'NOTIFICATION_FAILED'], [0, 'NOTIFICATION_UNKNOWN']] as const)(
+    'tracks email outcome %s without retrying or logging email contents', async (status, event) => {
+      if (status) (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: status === 202, status });
+      else (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('private error'));
+      await processApps();
+      const events = mockAudit.mock.calls.map(([entry]) => entry).filter(e => e.event.startsWith('NOTIFICATION_'));
+      expect(events.map(e => e.event)).toEqual(['NOTIFICATION_ATTEMPT', event]);
+      expect(events[1].meta.attemptId).toEqual(expect.any(String));
+      expect(events[1].meta.attemptId).toBe(events[0].meta.attemptId);
+      expect(events[1].meta.httpStatus).toBe(status || undefined);
+      expect(JSON.stringify(events)).not.toMatch(/owner@|Freezes|private error/);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
   it('does not save, classify, or notify a review already found in the database', async () => {
     mockIngest.mockResolvedValue({ changes: [], createdIds: [] });
     await processApps();

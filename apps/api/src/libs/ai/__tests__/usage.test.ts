@@ -44,6 +44,20 @@ beforeEach(() => {
   });
 });
 
+it('shares one monthly indexing allowance across concurrent apps and refunds unused estimates', async () => {
+  const config = { ...classificationConfig('firebase-owner'), pricing: 'embedding', indexTokenLimit: 100 };
+  const usage = { inputTokens: 70, outputTokens: 0 };
+  const results = await Promise.allSettled([context, { ...context, appIds: ['b'.repeat(24)] }]
+    .map(actor => reserveUsage(actor, config, usage)));
+  expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+  const accepted = results.find(r => r.status === 'fulfilled') as PromiseFulfilledResult<any>;
+  await settleUsage(accepted.value, { inputTokens: 30, outputTokens: 0 });
+  await reserveUsage(context, config, usage);
+  const index = [...documents.values()].find(doc => doc._id.startsWith('review-index:'));
+  expect(index.tokens).toBe(100);
+  await expect(reserveUsage(context, config, usage)).rejects.toThrow('AI_QUOTA_EXCEEDED');
+});
+
 it('admits only the allowed number of interleaved reservations across all scopes', async () => {
   const config = { ...classificationConfig('firebase-owner'), limits: { global: 400, tenant: 400, user: 400 } };
   const results = await Promise.allSettled(Array.from({ length: 8 }, () => reserveUsage(context, config, { inputTokens: 100, outputTokens: 100 })));

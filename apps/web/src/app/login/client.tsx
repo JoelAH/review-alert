@@ -17,6 +17,11 @@ import { EnhancedAuthError } from '@/lib/utils/authErrorHandler';
 
 export default function LoginClient() {
   const router = useRouter();
+  function destination() {
+    const query = new URLSearchParams(window.location.search).get('agentRequest');
+    return query?.startsWith('?') && query.length <= 4096
+      ? '/dashboard/connections?' + new URLSearchParams(query).toString() : '/dashboard';
+  }
   const [emailLoading, setEmailLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<EnhancedAuthError | string>('');
@@ -28,7 +33,7 @@ export default function LoginClient() {
     setError('');
 
     await handleEmailSignIn(email, password, router, {
-      redirectTo: '/dashboard',
+      redirectTo: destination(),
       enableRetry: true,
       onSuccess: () => {
         toast.success('Signed in successfully! Redirecting to dashboard...', {
@@ -53,7 +58,7 @@ export default function LoginClient() {
     setError('');
 
     await handleGoogleSignIn(router, {
-      redirectTo: '/dashboard',
+      redirectTo: destination(),
       enableRetry: true,
       onSuccess: () => {
         toast.success('Signed in successfully! Redirecting to dashboard...', {

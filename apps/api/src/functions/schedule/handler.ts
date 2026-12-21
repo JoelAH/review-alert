@@ -1,6 +1,7 @@
 import type { ScheduledHandler } from 'aws-lambda';
 import { connectDB } from '@libs/utilities/db';
 import { processApps } from './process';
+import { pruneRemovedAppVectors } from '@libs/jobs/index-cleanup';
 import { pruneUsage } from '@libs/ai/usage';
 import { pruneAIRuns } from '@libs/ai/run-history';
 import { cleanupDocumentUploads } from '@libs/documents/cleanup';
@@ -14,6 +15,9 @@ export const main: ScheduledHandler = async (_event, context) => {
   try{
     await connectDB();
     try { await reconcileAssistantRuns(Date.now() + 100000); } catch { console.error('Assistant reconciliation failed'); }
+    if ((context.getRemainingTimeInMillis?.() ?? 900000) > 60000) {
+      try { await pruneRemovedAppVectors(); } catch { console.error('Removed app vector cleanup failed'); }
+    }
     try { await pruneUsage(); } catch { console.error('Usage cleanup failed'); }
     try { await pruneAIRuns(); } catch { console.error('AI run history cleanup failed'); }
     try { await cleanupDocumentUploads(Date.now() + 10000); } catch { console.error('Document cleanup failed'); }

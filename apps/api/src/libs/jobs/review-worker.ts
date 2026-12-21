@@ -1,11 +1,14 @@
+import { notificationScope, record } from '../review-audit';
 import { UserModel } from '../models/user';
+import { automaticIndexing, eligibleScope, indexingScope, withCustomerIndexing } from './indexing-policy';
+import { backfillReviewPage } from './backfill';
 import { randomUUID } from 'node:crypto';
 import { ReviewModel } from '../models/review';
 import { AIJobModel, AIEvidenceModel, AIPipelineControlModel } from '../models/review-pipeline';
 import { analyzeReviews } from '../services/review-analysis';
 import { AIError, safeAIError, analysisFailureStatus } from '../ai/errors';
 import { classificationConfig } from '../ai/config';
-import { embeddingConfig, invokeEmbeddings } from '../ai/embeddings';
+import { embeddingConfig, indexingEnabled, invokeEmbeddings } from '../ai/embeddings';
 import { reserveUsage, cancelUsage, settleUsage } from '../ai/usage';
 import { observeModelOperation } from '../ai/observability';
 import { validateInputs } from '../ai/classification-schema';
@@ -15,7 +18,7 @@ import { claimReviewJob, recoverExpiredJobs, transitionJob, claimPipelineSlot, e
 
 async function currentReview(job: any, tenantId: string, appId: string) {
   const owner = await UserModel.findOne({ _id: tenantId, 'apps._id': appId });
-  if (!owner || !ownerEnabled(owner.uid)) return undefined;
+  if (!owner || (!ownerEnabled(owner.uid) && !indexingEnabled(tenantId,appId))) return undefined;
   const review = await ReviewModel.findOne({ _id: job.reviewId, user: tenantId, appId });
   if (!review) return undefined;
   const input = job.kind === 'embedding' ? embeddingInput(review.comment).inputHash : reviewHash(review.comment);
@@ -37,7 +40,17 @@ export async function processAppJobs(tenantId: string, appId: string, deadlineAt
   if (![tenantId, appId].every(x => /^[a-f\d]{24}$/i.test(x))) throw new AIError('AI_INVALID_INPUT');
   tenantId = tenantId.toLowerCase(); appId = appId.toLowerCase();
   const owner = await UserModel.findOne({ _id: tenantId, 'apps._id': appId });
-  if (!owner || !ownerEnabled(owner.uid)) return;
+  if (!owner) return;
+  if (automaticIndexing() && !ownerEnabled(owner.uid)) {
+    return withCustomerIndexing(owner.uid, tenantId, appId, () =>
+      processLeasedJobs(tenantId, appId, deadlineAt, notify, embed));
+  }
+  if (!ownerEnabled(owner.uid) && !indexingEnabled(tenantId, appId)) return;
+  return processLeasedJobs(tenantId, appId, deadlineAt, notify, embed);
+}
+
+async function processLeasedJobs(tenantId: string, appId: string, deadlineAt: number,
+  notify: ((review: any, owner: any) => Promise<void>) | undefined, embed: typeof invokeEmbeddings) {
   const id = hash('app-worker', tenantId, appId);
   const token = randomUUID(), now = new Date();
   let acquired: any;
@@ -60,14 +73,22 @@ async function runAppJobs(tenantId: string, appId: string, deadlineAt: number,
   notify?: (review: any, owner: any) => Promise<void>, embed = invokeEmbeddings) {
   if (!reviewJobsEnabled()) return;
   const owner = await UserModel.findOne({ _id: tenantId, 'apps._id': appId });
-  if (!owner || !ownerEnabled(owner.uid)) return;
+  if (!owner || (!ownerEnabled(owner.uid) && !indexingEnabled(tenantId,appId))) return;
   // Durable enqueue intent is written with canonical content. Repair a crash or
   // queue outage between review persistence and job creation, without store calls.
-  const awaiting = await ReviewModel.find({ user: tenantId, appId, aiQueuePending: true }).sort({ _id: 1 }).limit(100);
+  const automatic = indexingScope(tenantId, appId);
+  if (automatic && automatic.uid !== owner.uid) return;
+  const backlog = automatic && await AIJobModel.exists({ tenantId, appId, kind: 'embedding',
+    state: { $in: ['pending', 'deferred', 'leased', 'calling'] } });
+  const awaiting = backlog ? [] : await ReviewModel.find({ user: tenantId, appId, aiQueuePending: true }).sort({ _id: 1 }).limit(automatic ? 32 : 100);
+  if (automatic && awaiting.length) await ensureStorageBudget(0.8, awaiting.length);
   for (const review of awaiting) {
     if (Date.now() + 25000 > deadlineAt) return;
     if (await enqueueReviewJobs(review, owner.uid)) await ReviewModel.updateOne({ _id: review._id, user: tenantId,
       appId, contentHash: review.contentHash }, { $set: { aiQueuePending: false } });
+  }
+  if (automatic && !backlog && awaiting.length === 0 && Date.now() + 40000 < deadlineAt) {
+    await backfillReviewPage(tenantId, appId, deadlineAt);
   }
   await recoverExpiredJobs(tenantId, appId);
   // Reconcile results committed before a crash. Never replay an uncertain call.
@@ -79,6 +100,7 @@ async function runAppJobs(tenantId: string, appId: string, deadlineAt: number,
     if (exists) await AIJobModel.updateOne({ _id: job._id, tenantId, appId, state: 'uncertain' }, { $set: { state: 'done', updatedAt: new Date() } });
   }
   for (const kind of ['classification', 'embedding'] as const) {
+    if(kind==='classification' && !ownerEnabled(owner.uid)) continue;
     if (Date.now() + 25000 > deadlineAt) return;
     if (kind === 'classification' && process.env.AI_CLASSIFICATION_ENABLED !== 'true') continue;
     if (kind === 'embedding' && process.env.AI_EMBEDDINGS_ENABLED !== 'true') continue;
@@ -128,15 +150,18 @@ async function runAppJobs(tenantId: string, appId: string, deadlineAt: number,
       }
     }
     if (!batch.length) continue;
+    const completed = new Set<object>();
     const context = { tenantId, actorUid: owner.uid, appIds: [appId], deadlineAt: Math.min(deadlineAt, Date.now() + 270000) };
     let calling = false;
     let reservation: Awaited<ReturnType<typeof reserveUsage>> | undefined;
     try {
       // Re-read owner after claiming, not from any model/job-supplied identity.
       const fresh = await UserModel.findOne({ _id: tenantId, uid: owner.uid, 'apps._id': appId });
-      if (!fresh || !ownerEnabled(fresh.uid)) throw new AIError('AI_DISABLED');
+      if (!fresh || (!ownerEnabled(fresh.uid) && !(kind==='embedding' && indexingEnabled(tenantId,appId)))) throw new AIError('AI_DISABLED');
       if (kind === 'embedding') {
-        const config = embeddingConfig(fresh.uid);
+        if (automatic && (automatic.uid !== fresh.uid || !await eligibleScope(fresh.uid, tenantId, appId)))
+          throw new AIError('AI_DISABLED');
+        const config = embeddingConfig(fresh.uid,tenantId,appId);
         await ensureStorageBudget(0.8, batch.length);
         for (const item of batch) await claimPipelineSlot('evidence', item.job._id);
         reservation = await reserveUsage(context, config, { inputTokens: bound, outputTokens: 0 });
@@ -152,12 +177,19 @@ async function runAppJobs(tenantId: string, appId: string, deadlineAt: number,
         for (const { job, review } of batch) {
           const updated = results.find(r => String(r._id) === String(review._id));
           if (await transitionJob(job, 'calling', updated ? 'done' : 'obsolete')) {
+            if (!updated && job.notifyOwner) await record(notificationScope(review), 'NOTIFICATION_SKIPPED',
+              { runId: review.notificationRunId, reason: 'OBSOLETE' });
             if (updated) {
               await enqueueReviewJobs(updated, fresh.uid); // Refresh evidence metadata without another model call.
               const eligible = await consumeReviewNotification(tenantId, appId, updated);
-              if (eligible && notify && job.notifyOwner && new Date(updated.date).getTime() >= Date.now() - 86400000) await notify(updated, fresh);
+              if (job.notifyOwner) {
+                if (eligible && notify && new Date(updated.date).getTime() >= Date.now() - 86400000) await notify(updated, fresh);
+                else await record(notificationScope(updated), 'NOTIFICATION_SKIPPED', { runId: updated.notificationRunId,
+                  reason: !eligible ? 'NOT_PENDING' : !notify ? 'NO_SENDER' : 'OLDER_THAN_24H' });
+              }
             }
           }
+          completed.add(job);
         }
       } else {
         const unique = [...new Map(batch.map(item => [item.input!.inputHash, item.input!.text])).entries()];
@@ -184,7 +216,11 @@ async function runAppJobs(tenantId: string, appId: string, deadlineAt: number,
       // Usage-store failure can happen AFTER a billed call during settlement.
       // Only a proven zero-attempt classification failure may be retried here.
       const safeDefer = !calling || (kind === 'classification' && error instanceof AIError && error.providerAttempts === 0);
-      for (const { job } of batch) {
+      for (const { job, review } of batch) {
+        if (completed.has(job)) continue;
+        if (kind === 'classification' && job.notifyOwner) {
+          await record({ user: tenantId, appId, reviewId: job.reviewId }, 'NOTIFICATION_BLOCKED', { runId: review.notificationRunId, reason: code });
+        }
         // Handle a partial leased -> calling transition before any provider call.
         for (const from of ['leased', 'calling']) await transitionJob(job, from, safeDefer ? 'deferred' : 'uncertain', {
           errorCode: code, availableAt: new Date(Date.now() + 2 * 3600000),

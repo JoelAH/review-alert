@@ -36,7 +36,7 @@ export default async function DashboardLayout({
     return (
         <DashboardUserProvider user={user}>
             <SubscriptionProvider subscription={subscription}>
-                <DashboardShell user={user}
+                <DashboardShell user={user} mcpEnabled={process.env.MCP_ENABLED === 'true'}
                     semanticSearchEnabled={semanticSearchEnabled(userClaims?.uid || '')}
                     documentsEnabled={documentsUIEnabled(userClaims?.uid || '')}
                     assistantEnabled={process.env.AI_ASSISTANT_ENABLED === 'true' && (process.env.AI_OWNER_UIDS || '').split(',').map(value => value.trim()).includes(userClaims?.uid || '')}>

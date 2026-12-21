@@ -6,7 +6,7 @@ import { AIError } from './errors';
 
 type Bucket = { id: string; limit: number; costLimit?: number };
 export type UsageReservation = { id: string; buckets: Bucket[]; tokens: number; cost: number; pricing?: 'embedding' };
-export type UsageConfig = Pick<ClassificationConfig, 'model' | 'limits' | 'maxRequests' | 'globalCostLimit'> & { pricing?: 'embedding' };
+export type UsageConfig = Pick<ClassificationConfig, 'model' | 'limits' | 'maxRequests' | 'globalCostLimit'> & { pricing?: 'embedding'; indexTokenLimit?: number };
 export type ModelUsage = { inputTokens: number; outputTokens: number };
 
 export async function pruneUsage() {
@@ -27,6 +27,12 @@ export async function reserveUsage(context: AIContext, config: UsageConfig, usag
     { id: `tenant:${context.tenantId.toLowerCase()}:${period}`, limit: config.limits.tenant },
     { id: `user:${userHash}:${period}`, limit: config.limits.user },
   ];
+  // Reject an exhausted plan before consuming any shared request slots.
+  if (config.indexTokenLimit !== undefined) {
+    if (!Number.isSafeInteger(config.indexTokenLimit) || config.indexTokenLimit < 1 || config.pricing !== 'embedding')
+      throw new AIError('AI_CONFIGURATION');
+    buckets.unshift({ id: `review-index:${context.tenantId.toLowerCase()}:${period}`, limit: config.indexTokenLimit });
+  }
   const reservation: UsageReservation = { id: randomUUID(), buckets: [], tokens: usage.inputTokens + usage.outputTokens,
     cost: estimateCost(usage, config.pricing), ...(config.pricing ? { pricing: config.pricing } : {}) };
   try {

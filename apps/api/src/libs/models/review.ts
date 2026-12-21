@@ -30,6 +30,7 @@ export const ReviewSchema = new Schema({
   },
   // Additive platform provenance; absent on legacy records until observed/backfilled.
   aiQueuePending: { type: Boolean, required: false },
+  notificationRunId: { type: String, required: false },
   aiNotifyPending: { type: Boolean, required: false },
   sourceKey: { type: String, required: false },
   sourceStore: { type: String, required: false },

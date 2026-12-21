@@ -1,7 +1,7 @@
 {
-  "name": "Review Alert - AI-Powered App Review Management",
-  "short_name": "Review Alert",
-  "description": "Aggregate and monitor app reviews from Chrome Web Store, Google Play, and App Store with AI-powered insights",
+  "name": "ReviewQuest - App Review Monitoring for AI Agents",
+  "short_name": "ReviewQuest",
+  "description": "Monitor app reviews and give AI agents read-only access to selected apps via MCP.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

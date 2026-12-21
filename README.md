@@ -47,12 +47,15 @@ npm run build:api
 npm run lint
 npm run test:baseline
 npm run eval:classification
+npm run check:mcp
 npm run test:web -- --runInBand --watch=false
 ```
 
 `build:api` packages the existing Serverless configuration; it does **not deploy**. Serverless variable resolution/plugins can still require configured environment values or AWS access. Generated artifacts can contain resolved configuration and are ignored by Git; do not publish them as documentation.
 
 `test:baseline` runs all backend tests and the focused web review/quest/database/authentication contract suites. `test:api` uses Jest with the existing esbuild compiler and mocked network boundaries. Existing wider web test failures are tracked in the feature records; a passing focused baseline is not a full-suite guarantee. Unit tests override service credentials and reject unmocked outgoing network connections.
+
+[Agent connections](docs/MCP_ROLLOUT.md) covers the opt-in MCP Lambda, OAuth, app selection, read tools and remaining pilot checks. The [feature plan](docs/MCP_ACCOUNT_ACCESS_PLAN.md) and [original compatibility investigation](docs/MCP_FEATURE_01_FOUNDATION.md) record the design history.
 
 `eval:classification` defaults to an offline scoring-harness smoke check with no model/database/trace calls. It is not a model-quality benchmark result. See [Feature 04](docs/FEATURE_04_LANGSMITH_EVALUATION.md) for metadata-only LangSmith export, prediction scoring/comparison, seed-label review, and separately enabled live evaluation.
 

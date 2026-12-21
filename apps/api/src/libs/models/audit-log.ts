@@ -10,6 +10,7 @@ export const AuditLogSchema = new Schema({
   status: { type: String, enum: ['SUCCESS', 'ERROR'], required: true, index: true },
   message: { type: String, required: false },
   meta: { type: Schema.Types.Mixed, required: false },
+  expiresAt: { type: Date, expires: 0 },
   createdAt: { type: Date, default: Date.now, index: true }
 });
 

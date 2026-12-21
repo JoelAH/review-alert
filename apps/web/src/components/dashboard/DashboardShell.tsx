@@ -4,7 +4,7 @@ import NextLink from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ThemeProvider } from '@mui/material/styles';
 import { Alert, Avatar, Box, Button, Divider, Drawer, IconButton, Stack, Typography } from '@mui/material';
-import { ForumOutlined, ViewListOutlined, TaskAltOutlined, TrendingUpOutlined, SearchOutlined, DescriptionOutlined,
+import { HistoryOutlined, ForumOutlined, ViewListOutlined, TaskAltOutlined, TrendingUpOutlined, SearchOutlined, DescriptionOutlined,
   AutoAwesomeOutlined, TuneOutlined, LogoutOutlined, MenuRounded, CloseRounded, ArrowForwardRounded, ExpandMoreRounded } from '@mui/icons-material';
 import type { User } from '@/lib/models/client/user';
 import { signOut } from '@/lib/firebase/auth';
@@ -19,12 +19,14 @@ const pages = [
   { label: 'Search reviews', path: '/dashboard/search', icon: SearchOutlined, description: 'Find the feedback behind a question.', group: 'Workspace' },
   { label: 'Ask your reviews', path: '/dashboard/assistant', icon: AutoAwesomeOutlined, description: 'Follow the evidence from feedback to understanding.', group: 'Intelligence' },
   { label: 'Documents', path: '/dashboard/documents', icon: DescriptionOutlined, description: 'Keep your product knowledge close to your feedback.', group: 'Intelligence' },
+  { label: 'Agent connections', path: '/dashboard/connections', icon: TuneOutlined, description: 'Control which apps your agents can read.', group: 'Manage' },
+  { label: 'Audit log', path: '/dashboard/audit-log', icon: HistoryOutlined, description: 'Track review collection and email alerts.', group: 'Manage' },
   { label: 'Progress', path: '/dashboard/progress', icon: TrendingUpOutlined, description: 'See the progress behind your product improvements.', group: 'Manage' },
   { label: 'Command Center', path: '/dashboard/command-center', icon: TuneOutlined, description: 'Manage the apps and preferences in your workspace.', group: 'Manage' },
 ];
 type Props = { children: React.ReactNode; user: User | null; semanticSearchEnabled?: boolean; documentsEnabled?: boolean;
-  assistantEnabled?: boolean; preview?: boolean; activePath?: string };
-export default function DashboardShell({ children, user, semanticSearchEnabled = false, documentsEnabled = false, assistantEnabled = false, preview = false, activePath }: Props) {
+  mcpEnabled?: boolean; assistantEnabled?: boolean; preview?: boolean; activePath?: string };
+export default function DashboardShell({ children, user, semanticSearchEnabled = false, documentsEnabled = false, mcpEnabled = false, assistantEnabled = false, preview = false, activePath }: Props) {
   const pathname = usePathname(), router = useRouter();
   const [open, setOpen] = useState(false), [error, setError] = useState(''), [signingOut, setSigningOut] = useState(false);
   const [openQuests, setOpenQuests] = useState<number | null>(null);
@@ -36,7 +38,7 @@ export default function DashboardShell({ children, user, semanticSearchEnabled =
     return () => { active = false; };
   }, [user?.uid, preview]);
   const current = pages.find(page => (activePath || pathname).startsWith(page.path)) || pages[0];
-  const allowed = pages.filter(page => (page.path !== '/dashboard/search' || semanticSearchEnabled) &&
+  const allowed = pages.filter(page => (!preview || page.path !== '/dashboard/audit-log') && (page.path !== '/dashboard/connections' || mcpEnabled) && (page.path !== '/dashboard/search' || semanticSearchEnabled) &&
     (page.path !== '/dashboard/documents' || documentsEnabled) && (page.path !== '/dashboard/assistant' || assistantEnabled));
   const href = (path: string) => preview ? `/design-preview?view=${path.split('/').pop()}` : path;
   const email = user?.email || 'Your workspace';
