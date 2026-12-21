@@ -1,0 +1,12 @@
+.log { color:#203e34; font-size:14px; overflow-wrap:anywhere }
+.log form, .log li { display:flex; flex-wrap:wrap; align-items:center; gap:12px }
+.log select, .log button { font:inherit; padding:10px 14px; border:1px solid #ccd9d1; border-radius:10px; background:white; max-width:100%; color:inherit; cursor:pointer }
+.log button { background:#174936; color:white }
+.log a { color:#176044; text-underline-offset:3px }
+.log ol { padding:0; background:white; border:1px solid #dbe6df; border-radius:16px }
+.log li { padding:17px 20px; align-items:baseline; gap:8px 26px }
+.log li + li { border-top:1px solid #e3ebe6 }
+.log small, .log time, .log p { color:#52665e; font-size:13px; line-height:1.65 }
+.log time { font-variant-numeric:tabular-nums }
+.log small { display:block; margin-top:4px }
+.warning { color:#a44412 }

@@ -1,0 +1,10 @@
+{
+  "feature": "07D6 staging setup preparation",
+  "awsTemplateValidation": "passed",
+  "capabilities": [
+    "CAPABILITY_IAM"
+  ],
+  "localhostDefaultEnabled": false,
+  "resourcesApplied": false,
+  "modelApiCalls": 0
+}

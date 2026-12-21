@@ -1,0 +1,57 @@
+{
+  "datasetHash": "d71effdda3e83ae9bf47ff7718cfbf35cfc6c1a4e31fcc2861e95a69f2815381",
+  "labelStatus": "synthetic-proposed-relevance",
+  "localProfile": {
+    "provider": "local-transformers",
+    "libraryVersion": "4.3.2",
+    "model": "Xenova/all-MiniLM-L6-v2",
+    "revision": "751bff37182d3f1213fa05d7196b954e230abad9",
+    "dtype": "q8",
+    "dimensions": 384,
+    "pooling": "mean",
+    "normalize": true,
+    "pipelineVersion": "english-benchmark-v1"
+  },
+  "examples": 12,
+  "queries": 6,
+  "loadMs": 122.442584,
+  "inferenceMs": 22.072000000000003,
+  "memoryRssBytes": 183107584,
+  "local": {
+    "recallAt3": 0.9166666666666666,
+    "rankings": [
+      [
+        0,
+        1,
+        9
+      ],
+      [
+        3,
+        2,
+        0
+      ],
+      [
+        4,
+        2,
+        8
+      ],
+      [
+        0,
+        6,
+        9
+      ],
+      [
+        9,
+        8,
+        1
+      ],
+      [
+        0,
+        2,
+        10
+      ]
+    ]
+  },
+  "hostedComparison": null,
+  "note": "Small English-only synthetic benchmark; not evidence of multilingual or production equivalence."
+}

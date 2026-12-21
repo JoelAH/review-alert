@@ -1,0 +1,97 @@
+{
+  "feature": "07D6 approved dev setup application",
+  "userConfirmedTier": "M0",
+  "capacityBeforeChange": {
+    "userConfirmedTier": "M0",
+    "applicationDatabasesInspected": 2,
+    "collectionsInspected": 11,
+    "applicationDataAndOrdinaryIndexBytes": 1921008,
+    "searchIndexesBefore": 1,
+    "inspectionComplete": true,
+    "modelApiCalls": 0,
+    "externalWrites": 0
+  },
+  "stagingAllocationBytes": 16777216,
+  "allocationScope": "Process-local staging check/setup only; ignored app configuration unchanged.",
+  "indexSetup": {
+    "database": "appalert_test",
+    "collection": "knowledge_vectors",
+    "indexName": "document_chunks_vector_v1",
+    "collectionSubmissionAttempted": true,
+    "collectionCreated": true,
+    "indexSubmissionAttempted": true,
+    "indexCreationConfirmed": true,
+    "existingIndex": false,
+    "indexState": "submitted-not-yet-verified",
+    "modelApiCalls": 0
+  },
+  "changeSetReview": {
+    "reviewPassed": true,
+    "directChange": "DocumentBucket.CorsConfiguration",
+    "policyBodiesIdentical": true,
+    "dependentPolicyReevaluation": true,
+    "replacements": 0,
+    "resourcesAdded": 0,
+    "resourcesRemoved": 0
+  },
+  "devStorageStackStatus": "UPDATE_COMPLETE",
+  "existingBucketAndPolicyIdentifiersUnchanged": true,
+  "localhostOrigin": "http://localhost:8000",
+  "existingOriginRetained": true,
+  "preflightAfter": {
+    "feature": "07D5 document staging preparation",
+    "mode": "read-only-check",
+    "database": "appalert_test",
+    "databaseConnected": true,
+    "storageHeadroom": "below-70-percent",
+    "vectorIndex": "ready",
+    "bucketSafeguards": true,
+    "corsInspected": true,
+    "corsOriginAllowed": true,
+    "checks": [
+      {
+        "name": "isolated_database_connected",
+        "passed": true
+      },
+      {
+        "name": "configured_storage_headroom",
+        "passed": true
+      },
+      {
+        "name": "matching_document_index_ready",
+        "passed": true
+      },
+      {
+        "name": "private_bucket_safeguards",
+        "passed": true
+      },
+      {
+        "name": "planned_browser_origin_allowed",
+        "passed": true
+      }
+    ],
+    "modelApiCalls": 0,
+    "externalWrites": 0,
+    "deploymentPerformed": false,
+    "preflightPassed": true,
+    "liveDemoReady": false,
+    "remainingGates": [
+      "Review actual Atlas tier, remaining cluster-wide index slots and storage headroom.",
+      "Review and authorize any needed index/deployment/CORS changes; no automatic infrastructure changes.",
+      "Verify deployed APIs use the isolated database and scoped execution identity.",
+      "Bind a test app to an authorized staging Firebase session without modifying customer records.",
+      "Add durable run-specific enforcement of two model attempts / 256 input tokens, no paid retries or judge calls.",
+      "Run the real browser flow and verify citations, cancellation and scoped cleanup."
+    ]
+  },
+  "modelApiCalls": 0,
+  "applicationDeployed": false,
+  "tierUpgradePerformed": false,
+  "fixtureDocumentsUploaded": 0,
+  "remainingGates": [
+    "Isolated API deployment and scoped runtime identity.",
+    "Authorized staging app/session without changing customer data.",
+    "Durable per-demo two-attempt/256-input-token enforcement before paid execution.",
+    "Real browser flow, evidence/relevance, cancellation and scoped cleanup."
+  ]
+}

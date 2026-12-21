@@ -1,0 +1,60 @@
+{
+  "feature": "07D6 reviewable staging setup",
+  "database": "appalert_test",
+  "index": {
+    "collection": "knowledge_vectors",
+    "name": "document_chunks_vector_v1",
+    "type": "vectorSearch",
+    "definition": {
+      "fields": [
+        {
+          "type": "vector",
+          "path": "vector",
+          "numDimensions": 512,
+          "similarity": "cosine"
+        },
+        {
+          "type": "filter",
+          "path": "tenantId"
+        },
+        {
+          "type": "filter",
+          "path": "appId"
+        },
+        {
+          "type": "filter",
+          "path": "profileId"
+        },
+        {
+          "type": "filter",
+          "path": "documentId"
+        }
+      ]
+    }
+  },
+  "proposedChanges": [
+    "Create the empty knowledge_vectors collection in appalert_test only if absent.",
+    "Create document_chunks_vector_v1 only if missing; never replace an existing index.",
+    "Separately update the existing dedicated dev storage stack with EnableLocalhostUploads=true after approval."
+  ],
+  "cors": {
+    "template": "apps/api/infra/document-storage.yml",
+    "parameter": "EnableLocalhostUploads",
+    "default": "false",
+    "allowedDevOrigin": "http://localhost:8000",
+    "existingOriginRetained": true,
+    "newResources": 0
+  },
+  "requiredBeforeIndexWrite": [
+    "DOCUMENT_STAGING_INDEX_APPROVED=true",
+    "DOCUMENT_STAGING_CAPACITY_REVIEWED=true",
+    "Explicit /appalert_test staging URI and positive AI_EMBEDDING_MAX_DB_BYTES allocation.",
+    "Operator verifies actual tier, cluster-wide index slots and capacity; never purchase an upgrade automatically."
+  ],
+  "modelApiCalls": 0,
+  "applied": false,
+  "rollback": [
+    "Disable the localhost parameter through the same reviewed storage stack.",
+    "If an applied index must be removed, separately review its exact name/namespace and users first; this tool has no drop mode."
+  ]
+}

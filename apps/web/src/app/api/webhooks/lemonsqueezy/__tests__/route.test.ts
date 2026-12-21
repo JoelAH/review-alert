@@ -1,0 +1,21 @@
+/** @jest-environment node */
+jest.mock('server-only', () => ({}));
+jest.mock('@/lib/db/db', () => ({ __esModule: true, default: jest.fn() }));
+jest.mock('@/lib/db/user', () => ({ getUser: jest.fn() }));
+jest.mock('@/lib/billing/apply-subscription-event', () => ({ applySubscriptionEvent: jest.fn() }));
+import { createHmac } from 'crypto';
+import { NextRequest } from 'next/server';
+import { POST } from '../route';
+import { getUser } from '@/lib/db/user';
+import { applySubscriptionEvent } from '@/lib/billing/apply-subscription-event';
+const input = () => ({ meta: { event_name: 'subscription_created', custom_data: { uid: 'owner' } }, data: { type: 'subscriptions', id: '123', attributes: { customer_id: 30, store_id: 10, variant_id: 20, test_mode: false, status: 'active', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-02T00:00:00Z' } } });
+const request = (payload: unknown, signature?: string) => { const body = typeof payload === 'string' ? payload : JSON.stringify(payload); return new NextRequest('https://app.example/api/webhooks/lemonsqueezy', { method: 'POST', body, headers: { 'X-Signature': signature ?? createHmac('sha256', 'unit-secret').update(body).digest('hex') } }); };
+let original: NodeJS.ProcessEnv;
+beforeEach(() => { original = { ...process.env }; jest.clearAllMocks(); Object.assign(process.env, { LEMONSQUEEZY_WEBHOOK_SECRET: 'unit-secret', LEMONSQUEEZY_STORE_ID: '10', LEMONSQUEEZY_VARIANT_ID: '20', LEMONSQUEEZY_TEST_MODE: 'false' }); (getUser as jest.Mock).mockResolvedValue({ uid: 'owner' }); (applySubscriptionEvent as jest.Mock).mockResolvedValue('applied'); });
+afterEach(() => { process.env = original; });
+it('accepts a valid signed event with the canonical status and identity', async () => { expect((await POST(request(input()))).status).toBe(200); expect(applySubscriptionEvent).toHaveBeenCalledWith(expect.objectContaining({ uid: 'owner', subscriptionId: '123', patch: expect.objectContaining({ status: 'active' }) })); });
+it.each(['wrong', '0'.repeat(64)])('rejects bad signatures before looking up users: %s', async signature => { expect((await POST(request(input(), signature))).status).toBe(401); expect(getUser).not.toHaveBeenCalled(); });
+it.each(['store_id', 'variant_id', 'test_mode'])('rejects a correctly signed event outside %s policy', async key => { const data = input(); (data.data.attributes as any)[key] = key === 'test_mode' ? true : 99; expect((await POST(request(data))).status).toBe(400); expect(applySubscriptionEvent).not.toHaveBeenCalled(); });
+it('fails closed if billing configuration is missing', async () => { delete process.env.LEMONSQUEEZY_STORE_ID; expect((await POST(request(input()))).status).toBe(503); expect(getUser).not.toHaveBeenCalled(); });
+it('rejects signed malformed JSON and oversized bodies', async () => { expect((await POST(request('{'))).status).toBe(400); expect((await POST(request('x'.repeat(131073)))).status).toBe(413); expect(applySubscriptionEvent).not.toHaveBeenCalled(); });
+it('requests retry for association conflicts and acknowledges duplicates', async () => { (applySubscriptionEvent as jest.Mock).mockResolvedValueOnce('conflict').mockResolvedValueOnce('ignored'); expect((await POST(request(input()))).status).toBe(409); expect((await POST(request(input()))).status).toBe(200); });

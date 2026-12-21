@@ -1,0 +1,13 @@
+{
+  "datasetHash": "c28e4d72b0ca51403a523e42c7c12aa72ecdcf2457da8c39f0fe3c30467f0805",
+  "embeddingProfileId": "3446beda25fe01c24ed756d224eff114738aaf965e8a7c02d552bc949848c725",
+  "method": "Exact cosine from saved synthetic vectors, mapped to Atlas cosine score: (1 + cosine) / 2",
+  "minimumLabeledRelevantScore": 0.7111182676520289,
+  "maximumNoEvidenceScore": 0.6631420083983606,
+  "selectedPilotMinScore": 0.69,
+  "positiveCases": 27,
+  "expectedEmptyCases": 2,
+  "newModelCalls": 0,
+  "independentValidation": false,
+  "notice": "Calibrated on the same small unreviewed synthetic dataset. Not a universal cutoff or a confidence probability; real-world/held-out relevance remains unverified."
+}

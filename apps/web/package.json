@@ -1,0 +1,58 @@
+{
+  "name": "@appreviewquest/web",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "next dev -p 8000",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage"
+  },
+  "dependencies": {
+    "@emotion/cache": "^11.11.0",
+    "@emotion/react": "^11.13.0",
+    "@emotion/styled": "^11.13.0",
+    "@fontsource/roboto": "^5.0.13",
+    "@lemonsqueezy/lemonsqueezy.js": "^4.0.0",
+    "@mui/icons-material": "^5.18.0",
+    "@mui/lab": "^5.0.0-alpha.173",
+    "@mui/material": "^5.16.5",
+    "@mui/material-nextjs": "5.18.0",
+    "@types/react-window": "^1.8.8",
+    "dayjs": "^1.11.12",
+    "firebase": "12.19.0",
+    "firebase-admin": "13.10.0",
+    "mongoose": "9.13.6",
+    "next": "15.5.31",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-google-button": "^0.8.0",
+    "react-toastify": "^10.0.5",
+    "react-window": "^2.0.0",
+    "server-only": "^0.0.1",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.7.0",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/jest": "^30.0.0",
+    "@types/jest-axe": "^3.5.9",
+    "@types/node": "^22",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^8",
+    "eslint-config-next": "15.5.31",
+    "jest": "^30.0.5",
+    "jest-axe": "^10.0.0",
+    "jest-environment-jsdom": "^30.0.5",
+    "sass": "^1.77.6",
+    "typescript": "^5"
+  }
+}
