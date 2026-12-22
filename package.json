@@ -51,6 +51,7 @@
     "adm-zip": "0.6.1",
     "@serverless/dashboard-plugin": {
       "simple-git": "4.3.1"
-    }
+    },
+    "parse5": "8.1.1"
   }
 }
