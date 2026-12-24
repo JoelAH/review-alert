@@ -36,6 +36,7 @@ async function notifyClassified(review: any, owner: any) {
 }
 
 export async function processApps(deadlineAt = Date.now() + 890000): Promise<void> {
+    let firstFailure: unknown;
     const users = await UserModel.find({});
     for (const user of users) {
         if (Date.now() + 15000 > deadlineAt) break;
@@ -45,8 +46,15 @@ export async function processApps(deadlineAt = Date.now() + 890000): Promise<voi
         const notificationIds = new Map<string, { appId: string; runId?: string }>();
         for (const app of apps) {
             if (Date.now() + 15000 > deadlineAt) break;
-            const result = await ingestApp({ tenantId: String(user._id), appId: String(app._id),
-                actorUid: user.uid, store: app.store, externalAppId: app.appId, notifyOwner: true }, deadlineAt);
+            let result: Awaited<ReturnType<typeof ingestApp>>;
+            try {
+                result = await ingestApp({ tenantId: String(user._id), appId: String(app._id),
+                    actorUid: user.uid, store: app.store, externalAppId: app.appId, notifyOwner: true }, deadlineAt);
+            } catch (error) {
+                // ingestApp audits this failure. Give other apps their turn before reporting it.
+                firstFailure ??= error;
+                continue;
+            }
             for (const review of result.changes) {
                 changes.push({ id: String(review._id), text: review.comment, appId: String(app._id), contentHash: review.contentHash });
                 if (result.createdIds.includes(String(review._id)) && new Date(review.date).getTime() >= Date.now() - 86400000) notificationIds.set(String(review._id), { appId: String(app._id), runId: review.notificationRunId });
@@ -94,6 +102,7 @@ export async function processApps(deadlineAt = Date.now() + 890000): Promise<voi
             }
         }
     }
+    if (firstFailure) throw firstFailure;
 }
 
 async function sendNotification(email: string, review: { name: string, date: Date, score: number, text: string, sentiment?: string, quest?: string, priority?: string }) {

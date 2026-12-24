@@ -35,3 +35,10 @@ it('distinguishes a blocked alert from a manual import', async () => {
   }
 });
 export {};
+
+it('stores the safe Chrome failure reason and upstream status', async () => {
+  const { ChromeCollectionError } = require('../chrome-reviews');
+  collect.mockRejectedValueOnce(new ChromeCollectionError('CHROME_HTTP', 429));
+  await expect(ingestApp({ ...owner, store: 'ChromeExt' })).rejects.toThrow('COLLECTION_FAILED');
+  expect(audit.mock.calls[1][0]).toMatchObject({ event: 'SCRAPE_FAILED', meta: { reason: 'CHROME_HTTP', httpStatus: 429 } });
+});

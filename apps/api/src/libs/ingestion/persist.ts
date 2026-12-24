@@ -1,3 +1,4 @@
+import { ChromeCollectionError } from './chrome-reviews';
 import { randomUUID } from 'node:crypto';
 import { record, recordDecision } from '../review-audit';
 import { Types } from 'mongoose';
@@ -106,7 +107,9 @@ export async function ingestApp(owner: ReviewOwner, deadlineAt?: number) {
     return { changes: result.changes, createdIds: result.createdIds, coverage: result.coverage };
   } catch (error) {
     await record(scope, 'SCRAPE_FAILED', { ...meta, ...counts, durationMs: Date.now() - started,
-      reason: error instanceof Error && error.message === 'COLLECTION_FAILED' ? 'COLLECTION_FAILED' : 'PROCESSING_FAILED' });
+      ...(error instanceof ChromeCollectionError
+        ? { reason: error.reason, httpStatus: error.httpStatus, received: error.received }
+        : { reason: error instanceof Error && error.message === 'COLLECTION_FAILED' ? 'COLLECTION_FAILED' : 'PROCESSING_FAILED' }) });
     throw error;
   }
 }
@@ -115,12 +118,13 @@ async function collectAndPersist(owner: ReviewOwner, runId: string,
   counts: { processed: number; created: number; updated: number }, deadlineAt?: number) {
   let page: Awaited<ReturnType<typeof collectReviews>>;
   try { page = await collectReviews(owner.store, owner.externalAppId); }
-  catch {
+  catch (error) {
+    const failure = error instanceof ChromeCollectionError ? error : new Error('COLLECTION_FAILED');
     await ReviewIngestionModel.updateOne({ _id: hash('ingestion', owner.tenantId, owner.appId) }, {
-      $set: { tenantId: owner.tenantId, appId: owner.appId, checkedAt: new Date(), status: 'failed', errorCode: 'COLLECTION_FAILED', hasMore: true },
+      $set: { tenantId: owner.tenantId, appId: owner.appId, checkedAt: new Date(), status: 'failed', errorCode: failure instanceof ChromeCollectionError ? failure.reason : 'COLLECTION_FAILED', hasMore: true },
       $unset: { nextCursor: 1 },
     }, { upsert: true }).catch(() => console.warn('ingestion_coverage_write_failed'));
-    throw new Error('COLLECTION_FAILED');
+    throw failure;
   }
   const changes: any[] = [];
   const createdIds: string[] = [];

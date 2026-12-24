@@ -1,7 +1,6 @@
 import gplay from 'google-play-scraper';
 import { collectAppleReviews } from './apple-reviews';
-import axios from 'axios';
-import { parse } from 'node-html-parser';
+import { chromeRows, ChromeCollectionError } from './chrome-reviews';
 import { SourceReview, SourceReviewSchema } from './identity';
 
 export type CollectionPage = { reviews: SourceReview[]; pages: number; received: number; skipped: number; hasMore: boolean; nextCursor?: string };
@@ -29,21 +28,18 @@ export async function collectReviews(store: string, externalAppId: string, curso
       raw = await collectAppleReviews(externalAppId, number);
       next = raw.length && number < 10 ? String(number + 1) : undefined;
     } else {
-      if (next || !/^(?:[a-zA-Z0-9_-]+\/)?[a-p]{32}$/.test(externalAppId)) throw new Error('COLLECTION_INPUT');
-      const response = await axios.get(`https://chrome.google.com/webstore/detail/${externalAppId}/reviews`, { timeout: 10000, maxContentLength: 2000000, maxRedirects: 0 });
-      raw = parse(response.data).querySelectorAll('section.T7rvce').slice(0, 100).map(section => {
-        const info = section.querySelector('h3')?.childNodes;
-        const text = section.querySelector('p')?.rawText;
-        return { userName: info?.[0]?.rawText, text, date: info?.[2]?.rawText,
-          score: Number(info?.[1]?.['rawAttrs']?.match(/title="([\d.]+)/)?.[1]) };
-      });
+      if (next) throw new Error('COLLECTION_CURSOR');
+      raw = await chromeRows(externalAppId);
       next = undefined;
     }
     result.pages++;
     result.received += raw.length;
     for (const entry of raw) {
       const suppliedDate = entry.date ?? entry.updated;
-      const date = new Date(store === 'ChromeExt' && !/\b(?:19|20)\d{2}\b/.test(String(suppliedDate)) ? 'invalid' : suppliedDate ?? 'invalid');
+      // Chrome displays calendar days only. Keep fallback identities stable across time zones.
+      const date = store === 'ChromeExt'
+        ? new Date(/\b(?:19|20)\d{2}\b/.test(String(suppliedDate)) ? suppliedDate + ' UTC' : 'invalid')
+        : new Date(suppliedDate ?? 'invalid');
       const id = entry.id === undefined || entry.id === null ? undefined : String(entry.id);
       const sourceUrl = store === 'GooglePlay' ? `https://play.google.com/store/apps/details?id=${encodeURIComponent(externalAppId)}${id ? `&reviewId=${encodeURIComponent(id)}` : ''}`
         : store === 'AppleStore' ? `https://apps.apple.com/us/app/id${encodeURIComponent(externalAppId)}?see-all=reviews`
@@ -56,6 +52,9 @@ export async function collectReviews(store: string, externalAppId: string, curso
         sourceReviewId: id, sourceUpdatedAt: date, sourceUrl: reference,
         ...(typeof entry.version === 'string' && entry.version ? { appVersion: entry.version } : {}) });
       if (item.success) result.reviews.push(item.data); else result.skipped++;
+    }
+    if (store === 'ChromeExt' && raw.length && !result.reviews.length) {
+      throw new ChromeCollectionError('CHROME_INVALID_ROWS', 200, raw.length);
     }
     result.hasMore = store === 'ChromeExt' ? true : !!next; // DOM scraping cannot establish complete coverage.
     result.nextCursor = next;

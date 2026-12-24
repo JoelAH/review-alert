@@ -31,10 +31,38 @@ it('preserves Apple review IDs and trusted source links while bounding RSS pagin
   expect(result.reviews[0].sourceUrl).toBe('https://itunes.apple.com/review?id=source-id');
   expect(result.nextCursor).toBe('2');
 });
-it('marks Chrome DOM coverage as incomplete even when no selectors match', async () => {
-  mockHttp.mockResolvedValue({ data: '<html>Unrecognized page</html>' });
-  expect(await collectReviews('ChromeExt', 'a'.repeat(32))).toMatchObject({ reviews: [], hasMore: true });
-  expect(mockHttp).toHaveBeenCalledWith(expect.stringContaining('chrome.google.com'), expect.objectContaining({ maxRedirects: 0, timeout: 10000 }));
+const extension = 'a'.repeat(32);
+const canonical = 'https://chromewebstore.google.com/detail/sample/' + extension + '/reviews';
+const html = '<section class="T7rvce"><h3><span>Example</span> <div role="img" aria-label="4 out of 5 stars"></div> <span>Dec 23, 2026</span></h3><p>Works!</p></section>';
+it('resolves an ID-only Chrome listing once and reads the current English review markup', async () => {
+  mockHttp.mockResolvedValueOnce({ status: 301, headers: { location: canonical } }).mockResolvedValueOnce({ status: 200, data: html });
+  const page = await collectReviews('ChromeExt', extension);
+  expect(page).toMatchObject({ received: 1, skipped: 0, hasMore: true,
+    reviews: [{ name: 'Example', rating: 4, date: new Date('2026-12-23'), comment: 'Works!' }] });
+  expect(mockHttp.mock.calls[0][0]).toBe('https://chromewebstore.google.com/detail/' + extension + '/reviews?hl=en');
+  expect(mockHttp).toHaveBeenLastCalledWith(canonical + '?hl=en', expect.objectContaining({ maxRedirects: 0, timeout: 10000 }));
+});
+it.each([canonical.replace('https:', 'http:'), canonical.replace('google.com', 'google.com.example.org'),
+  canonical.replace(extension, 'b'.repeat(32)), canonical + '/other', undefined])('refuses untrusted Chrome redirects %s', async location => {
+  mockHttp.mockResolvedValue({ status: 302, headers: { location } });
+  await expect(collectReviews('ChromeExt', extension)).rejects.toMatchObject({ reason: 'CHROME_REDIRECT' });
+  expect(mockHttp).toHaveBeenCalledTimes(1);
+});
+it('bounds redirects and distinguishes confirmed empty Chrome pages', async () => {
+  mockHttp.mockResolvedValue({ status: 301, headers: { location: canonical } });
+  await expect(collectReviews('ChromeExt', extension)).rejects.toMatchObject({ reason: 'CHROME_REDIRECT' });
+  expect(mockHttp).toHaveBeenCalledTimes(2);
+  mockHttp.mockResolvedValue({ status: 200, data: '<main><p>No reviews yet</p></main>' });
+  expect(await collectReviews('ChromeExt', extension)).toMatchObject({ reviews: [], hasMore: true });
+});
+it.each([[429, '', 'CHROME_HTTP'], [200, 'Unexpected page', 'CHROME_LAYOUT'],
+  [200, html.replace('Dec 23, 2026', 'yesterday'), 'CHROME_INVALID_ROWS']])('reports Chrome failure %s %s', async (status, data, reason) => {
+  mockHttp.mockResolvedValue({ status, data });
+  await expect(collectReviews('ChromeExt', extension)).rejects.toMatchObject({ reason, httpStatus: status });
+});
+it('redacts request errors', async () => {
+  mockHttp.mockRejectedValue({ code: 'ETIMEDOUT', message: 'private' });
+  await expect(collectReviews('ChromeExt', extension)).rejects.toMatchObject({ reason: 'CHROME_TIMEOUT', message: 'COLLECTION_FAILED' });
 });
 it.each([['GooglePlay', 'bad\"app'], ['AppleStore', '../other'], ['ChromeExt', 'https://evil.test'], ['Other', 'example.app']])('rejects malformed source coordinates before HTTP: %s', async (store, id) => {
   await expect(collectReviews(store, id)).rejects.toThrow();

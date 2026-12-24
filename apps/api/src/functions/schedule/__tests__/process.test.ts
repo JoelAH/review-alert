@@ -113,8 +113,11 @@ describe('scheduled review lifecycle with real classification/persistence orches
   });
 
   it('propagates collector failure to the scheduled handler instead of reporting success', async () => {
-    mockIngest.mockRejectedValueOnce(new Error('store unavailable'));
+    const first = { _id: userId, uid: 'first', apps: [{ _id: appId, store: 'ChromeExt', appId: 'a'.repeat(32) }] };
+    mockFindUsers.mockResolvedValueOnce([first, { ...first, _id: new Types.ObjectId(), uid: 'second' }]);
+    mockIngest.mockRejectedValueOnce(new Error('store unavailable')).mockResolvedValueOnce({ changes: [], createdIds: [] });
     await expect(processApps()).rejects.toThrow('store unavailable');
+    expect(mockIngest.mock.calls[1][0].actorUid).toBe('second');
     expect(mockCreate).not.toHaveBeenCalled();
   });
 });
