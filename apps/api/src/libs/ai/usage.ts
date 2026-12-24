@@ -4,9 +4,9 @@ import type { AIContext } from './classification-schema';
 import type { ClassificationConfig } from './config';
 import { AIError } from './errors';
 
-type Bucket = { id: string; limit: number; costLimit?: number };
+type Bucket = { id: string; limit: number; costLimit?: number; requests?: number };
 export type UsageReservation = { id: string; buckets: Bucket[]; tokens: number; cost: number; pricing?: 'embedding' };
-export type UsageConfig = Pick<ClassificationConfig, 'model' | 'limits' | 'maxRequests' | 'globalCostLimit'> & { pricing?: 'embedding'; indexTokenLimit?: number };
+export type UsageConfig = Pick<ClassificationConfig, 'model' | 'limits' | 'maxRequests' | 'globalCostLimit'> & { pricing?: 'embedding'; indexTokenLimit?: number; classificationPlan?: ClassificationConfig['classificationPlan'] };
 export type ModelUsage = { inputTokens: number; outputTokens: number };
 
 export async function pruneUsage() {
@@ -33,6 +33,12 @@ export async function reserveUsage(context: AIContext, config: UsageConfig, usag
       throw new AIError('AI_CONFIGURATION');
     buckets.unshift({ id: `review-index:${context.tenantId.toLowerCase()}:${period}`, limit: config.indexTokenLimit });
   }
+  const plan = config.classificationPlan;
+  if (plan) {
+    if (config.pricing || !config.globalCostLimit || context.actorUid !== plan.uid || context.tenantId !== plan.tenantId ||
+        context.appIds.length !== 1 || context.appIds[0] !== plan.appId) throw new AIError('AI_DISABLED');
+    buckets.unshift({ id: 'review-classification:' + plan.tenantId + ':' + period, limit: plan.tokens, requests: plan.requests });
+  }
   const reservation: UsageReservation = { id: randomUUID(), buckets: [], tokens: usage.inputTokens + usage.outputTokens,
     cost: estimateCost(usage, config.pricing), ...(config.pricing ? { pricing: config.pricing } : {}) };
   try {
@@ -48,7 +54,7 @@ export async function reserveUsage(context: AIContext, config: UsageConfig, usag
       const path = `reservations.${reservation.id}`;
       const filter: Record<string, unknown> = {
         _id: bucket.id, tokens: { $lte: bucket.limit - reservation.tokens },
-        requests: { $lt: config.maxRequests }, [path]: { $exists: false },
+        requests: { $lt: Math.min(bucket.requests ?? config.maxRequests, config.maxRequests) }, [path]: { $exists: false },
       };
       if (bucket.costLimit !== undefined) filter.estimatedCostMicroUsd = { $lte: bucket.costLimit - reservation.cost };
       const admitted = await AIUsageModel.findOneAndUpdate(filter, {

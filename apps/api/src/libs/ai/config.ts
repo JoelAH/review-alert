@@ -1,3 +1,4 @@
+import type { ClassificationPlan } from '../jobs/classification-policy';
 import { AIError } from './errors';
 
 export function positiveInteger(name: string, fallback?: number) {
@@ -31,18 +32,22 @@ export function usageBudgetConfig() {
   globalCostLimit: usd ? Math.floor(Number(usd) * 1000000) : undefined };
 }
 
-export function classificationConfig(actorUid: string) {
+export function classificationConfig(actorUid: string, plan?: ClassificationPlan) {
   if (process.env.AI_CLASSIFICATION_ENABLED !== 'true') throw new AIError('AI_DISABLED');
-  assertAIOwner(actorUid);
+  if (plan) {
+    if (actorUid !== plan.uid || !usageBudgetConfig().globalCostLimit) throw new AIError('AI_CONFIGURATION');
+    assertProviderReady();
+  } else assertAIOwner(actorUid);
   const model = process.env.AI_CLASSIFICATION_MODEL || 'gpt-6-luna';
   if (model !== 'gpt-6-luna') throw new AIError('AI_CONFIGURATION');
   return {
     model,
-    batchSize: 10,
+    batchSize: plan?.batchSize ?? 10,
+    classificationPlan: plan,
     maxInputTokens: 16000,
-    maxOutputTokens: 4096,
+    maxOutputTokens: plan ? 2000 : 4096,
     timeoutMs: 20000,
-    attempts: 2,
+    attempts: plan ? 1 : 2,
     ...usageBudgetConfig(),
   };
 }

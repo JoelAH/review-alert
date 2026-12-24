@@ -54,9 +54,16 @@ export async function enqueueReviewJobs(review: any, actorUid: string) {
   return true;
 }
 
+export async function queueClassification(review: any) {
+  const inputHash = reviewHash(review.comment);
+  if (review.contentHash !== inputHash) throw new AIError('AI_INVALID_INPUT');
+  return enqueue({ tenantId: review.user, appId: review.appId, reviewId: review._id,
+    kind: 'classification', profileId: 'classification-v1', inputHash, sourceContentHash: inputHash });
+}
+
 async function enqueue(fields: any, id = hash(fields.kind, String(fields.tenantId), String(fields.appId), String(fields.reviewId), fields.profileId, fields.inputHash)) {
   await claimPipelineSlot('jobs', id);
-  try { await AIJobModel.updateOne({ _id: id, tenantId: fields.tenantId, appId: fields.appId }, {
+  try { return await AIJobModel.updateOne({ _id: id, tenantId: fields.tenantId, appId: fields.appId }, {
     $setOnInsert: { ...fields, state: fields.state || 'pending', attempts: 0, createdAt: new Date(), updatedAt: new Date(), availableAt: new Date() },
   }, { upsert: true }); } catch (error) { if ((error as { code?: number }).code !== 11000) throw error; }
 }

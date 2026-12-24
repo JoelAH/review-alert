@@ -21,14 +21,14 @@ it('records failed scrapes without exposing upstream errors', async () => {
   expect(JSON.stringify(audit.mock.calls)).not.toContain('private');
 });
 
-it('distinguishes a blocked alert from a manual import', async () => {
+it('distinguishes a due alert from a manual import', async () => {
   const previous = process.env.AI_CLASSIFICATION_ENABLED;
   process.env.AI_CLASSIFICATION_ENABLED = 'false';
   try {
     await recordDecision({ aiNotifyPending: true }, 'uid', true, 'run');
     await recordDecision({}, 'uid', false, 'manual');
-    expect(audit.mock.calls.map(([e]) => e.event)).toEqual(['NOTIFICATION_DUE','NOTIFICATION_BLOCKED','NOTIFICATION_SKIPPED']);
-    expect(audit.mock.calls[1][0].meta.reason).toBe('CLASSIFICATION_DISABLED');
+    expect(audit.mock.calls.map(([e]) => e.event)).toEqual(['CLASSIFICATION_SKIPPED','NOTIFICATION_DUE','CLASSIFICATION_SKIPPED','NOTIFICATION_SKIPPED']);
+    expect(audit.mock.calls[3][0].meta.reason).toBe('MANUAL_IMPORT');
   } finally {
     if (previous === undefined) delete process.env.AI_CLASSIFICATION_ENABLED;
     else process.env.AI_CLASSIFICATION_ENABLED = previous;

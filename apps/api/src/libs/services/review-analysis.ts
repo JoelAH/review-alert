@@ -7,14 +7,14 @@ import { classifyReviews } from './classify';
 
 export type CollectedReview = ReviewInput & { appId: string; contentHash?: string };
 
-export async function analyzeReviews(reviews: CollectedReview[], context: AIContext) {
+export async function analyzeReviews(reviews: CollectedReview[], context: AIContext, plan?: import('../jobs/classification-policy').ClassificationPlan) {
   if (!reviews.length) return [];
   const apps = new Map(reviews.map(review => [review.id.toLowerCase(), review.appId]));
   const hashes = new Map(reviews.map(review => [review.id.toLowerCase(), review.contentHash]));
   if (reviews.some(review => !Types.ObjectId.isValid(review.id) || !context.appIds.includes(review.appId))) throw new AIError('AI_INVALID_INPUT');
   try {
     const input = validateInputs(reviews.map(({ id, text }) => ({ id, text })));
-    const classified = await classifyReviews(input, context);
+    const classified = await classifyReviews(input, context, plan);
     // Validate the whole response again at the persistence boundary, before any write.
     const safe = validateResults({ results: classified }, input);
     const updated = [];

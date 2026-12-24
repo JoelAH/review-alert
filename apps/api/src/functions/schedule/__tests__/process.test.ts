@@ -97,11 +97,24 @@ describe('scheduled review lifecycle with real classification/persistence orches
     mockCreate.mockRejectedValue(new Error('provider unavailable'));
     await expect(processApps()).resolves.toBeUndefined();
     expect(mockIngest).toHaveBeenCalledTimes(1);
-    expect(mockReviewModel.findOneAndUpdate).not.toHaveBeenCalled();
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(mockAudit).toHaveBeenCalledWith(expect.objectContaining({
       user: userId, event: 'REVIEW_CLASSIFICATION_FAILED', status: 'ERROR', message: 'AI_PROVIDER_FAILED',
     }));
+  });
+
+  it('sends a basic email with classification disabled and never resends a claimed alert', async () => {
+    process.env.AI_REVIEW_JOBS_ENABLED = 'true';
+    process.env.AI_CLASSIFICATION_ENABLED = 'false';
+    mockReviewModel.find.mockReturnValue({ sort: () => ({ limit: async () => [saved] }) });
+    mockReviewModel.findOneAndUpdate.mockResolvedValueOnce(saved).mockResolvedValueOnce(null);
+    try {
+      await processApps();
+      await processApps();
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      expect(JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body).message).toContain(sourceReview.text);
+    } finally { process.env.AI_CLASSIFICATION_ENABLED = 'true'; }
   });
 
   it('avoids model work when shared ingestion reports no changed reviews', async () => {

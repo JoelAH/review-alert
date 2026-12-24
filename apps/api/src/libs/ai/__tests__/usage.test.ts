@@ -126,3 +126,16 @@ it('uses the same tenant budget for upper/lowercase forms of one Mongo ObjectId'
 });
 
 export {};
+
+it('shares the free classification request cap across apps and rejects mismatched scopes', async () => {
+  const config = { ...classificationConfig('firebase-owner'), globalCostLimit: 10000 };
+  const charge = (appId: string) => reserveUsage({ ...context, appIds: [appId] }, { ...config,
+    classificationPlan: { tenantId: context.tenantId, uid: context.actorUid, appId, tokens: 18000, requests: 1 } },
+    { inputTokens: 7000, outputTokens: 500 });
+  const results = await Promise.allSettled([charge(context.appIds[0]), charge('a'.repeat(24))]);
+  expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+  expect(documents.get('global:' + new Date().toISOString().slice(0,7)).requests).toBe(1);
+  await expect(reserveUsage(context, { ...config, classificationPlan: {
+    tenantId: context.tenantId, uid: context.actorUid, appId: 'c'.repeat(24), tokens: 18000, requests: 1 }
+  }, { inputTokens: 200, outputTokens: 100 })).rejects.toThrow('AI_DISABLED');
+});

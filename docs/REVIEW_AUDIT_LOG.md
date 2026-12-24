@@ -35,9 +35,24 @@ The scheduler continues with other apps after an ingestion error and reports the
 ## Following an email
 
 - A newly collected scheduled review from the last 24 hours is due. Manual imports and older reviews are skipped. Unchanged reviews produce no new alert.
-- Due records eligibility. Classification and the account allowlist still gate sending. Blocked means processing could not proceed at that point. A later worker run may add more events.
+- Due records eligibility. Scheduled alerts claim the pending review before the email request. They run independently of AI and can omit classification fields. Blocked means processing could not proceed at that point. A later worker run may add more events.
 - Attempt records the handoff to the email API. Accepted means HTTP 2xx. Rejected means a non-success response. Unknown means no confirmed result, so check the provider before resending. There is no automatic resend or inbox delivery tracking.
 - Each attempt has its own ID in MongoDB. The review ID connects events across worker runs. Audit writes are best effort. A logging error emits a safe warning and does not itself retry the email.
+
+## Classification and monthly limits
+
+The scheduler runs every two hours. Set `AI_REVIEW_JOBS_ENABLED`, `AI_CLASSIFICATION_ENABLED` and `AI_CUSTOMER_CLASSIFICATION_ENABLED` to true for subscription-based classification. This requires a positive global USD limit and the existing token budgets. Disable the customer flag to revert to the operator allowlist. Disable classification to stop classification calls while retaining basic email.
+
+| Plan | Eligible apps | Monthly batch attempts across all apps | Reviews per batch | Monthly classification tokens |
+| --- | ---: | ---: | ---: | ---: |
+| Free | First app | 1 | Up to 5 | 18,000 |
+| Pro | First 50 | 20 | Up to 10 | 25,000 |
+
+The two batch settings are `AI_FREE_CLASSIFICATION_BATCHES` and `AI_PRO_CLASSIFICATION_BATCHES`. These are ceilings. A single review can consume an entire attempt. The worker reserves conservative input and output token estimates, then settles reported usage. A failed or cancelled admission can count toward the attempt cap. Global, account and user limits may stop processing earlier. The dollar limit is an application estimate for metered operations, not a provider billing guarantee.
+
+Pending reviews with a content hash are eligible regardless of age, including previously embedded reviews. The worker prioritizes recent imports and checks ownership and subscription again before billing. A content-based job ID prevents repeat work. Uncertain calls are held for reconciliation. There is no automatic bulk run against legacy reviews without a content hash.
+
+Filter `auditlogs` by `reviewId` to see `CLASSIFICATION_QUEUED`, `CLASSIFICATION_SKIPPED`, `CLASSIFICATION_DEFERRED`, `REVIEW_CLASSIFIED` or `REVIEW_CLASSIFICATION_FAILED`. Inspect `meta.reason` for quota and failure codes. The monthly MongoDB counter is `ai_usage` with ID `review-classification:<tenantId>:YYYY-MM` in UTC. There is no catch-up email for historical classification.
 
 ## Rollout
 
